@@ -2,3 +2,7 @@
 artifacts/
 cache/
 forge-artifacts/
+
+# dependencies
+node_modules/
+.serverless/

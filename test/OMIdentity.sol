@@ -100,4 +100,22 @@ contract OMIdentityTest is Test {
         assertEq(omIdentity.ownerOf(2), address(0x789));
         assertEq(omIdentity.ownerOf(3), address(0xABC));
     }
+
+    /// @dev Test that transfers are disabled.
+    function testTransfersDisabled() public {
+        vm.prank(owner);
+        uint256 tokenId = omIdentity.mint(addr1, "1");
+        vm.prank(addr1);
+        vm.expectRevert(OMIdentity.TransfersDisabled.selector);
+        omIdentity.transferFrom(addr1, address(0x789), tokenId);
+    }
+
+    /// @dev Test total supply.
+    function testTotalSupply() public {
+        vm.prank(owner);
+        omIdentity.mint(addr1, "1");
+        vm.prank(owner);
+        omIdentity.mint(addr1, "2");
+        assertEq(omIdentity.totalSupply(), 2);
+    }
 }

@@ -26,6 +26,7 @@ contract OMIdentity is ERC721, ERC721URIStorage, Ownable {
     error MaxSupplyExceeded();
     error MaxSupplyCannotBeZero();
     error MaxSupplyCannotBeDecreased();
+    error TransfersDisabled();
 
     /// @notice Constructor
     /// @param name_ The name of the NFT collection
@@ -153,5 +154,17 @@ contract OMIdentity is ERC721, ERC721URIStorage, Ownable {
     /// @return The version string
     function version() external pure returns (string memory) {
         return "v1.0.0";
+    }
+
+    /// @notice Override transferFrom to disable transfers
+    /// @dev Reverts all transfer attempts
+    function transferFrom(address, address, uint256) public pure override(ERC721, IERC721) {
+        revert TransfersDisabled();
+    }
+
+    /// @notice Override safeTransferFrom with data to disable transfers
+    /// @dev Reverts all transfer attempts (this will also disable the 2-parameter version)
+    function safeTransferFrom(address, address, uint256, bytes memory) public pure override(ERC721, IERC721) {
+        revert TransfersDisabled();
     }
 }

@@ -1,0 +1,39 @@
+service: fabric-nft-lambda
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  stage: ${opt:stage, 'dev'}
+  timeout: 30
+  memorySize: 512
+  environment:
+    STAGE: ${self:provider.stage}
+    PRIVATE_KEY: ${param:PRIVATE_KEY}
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - logs:CreateLogGroup
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+          Resource: "*"
+
+functions:
+  mintNFT:
+    handler: index.handler
+    description: Mint NFT using Coinbase Smart Account
+    environment:
+      FUNCTION_NAME: mintNFT
+
+package:
+  patterns:
+    - '!.git/**'
+    - '!.serverless/**'
+    - '!node_modules/.cache/**'
+    - '!.env*'
+    - '!README.md'
+    - '!.gitignore'
