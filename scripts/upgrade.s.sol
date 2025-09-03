@@ -28,21 +28,6 @@ contract Deploy is Script {
     function run() external {
         deployImplementations();
         setImplementations();
-        upgradeProxies();
-    }
-
-    /// @notice Upgrade Proxy
-    function upgradeProxies() public broadcast {
-        console.log("Upgrading proxies");
-
-        address proxyAddress = vm.envAddress("OM_IDENTITY_PROXY");
-        require(proxyAddress != address(0), "OM_IDENTITY_PROXY environment variable not set");
-
-        Proxy omIdentityProxy = Proxy(payable(proxyAddress));
-        OMIdentity omIdentity = OMIdentity(addresses["OMIdentity"]);
-        omIdentityProxy.upgradeTo(address(omIdentity));
-
-        console.log("Upgraded proxies");
     }
 
     /// @notice Deploy implementations
@@ -66,9 +51,6 @@ contract Deploy is Script {
 
         Proxy omIdentityProxy = Proxy(payable(proxyAddress));
         omIdentityProxy.upgradeTo(address(omIdentity));
-
-        OMIdentity omIdentityProxyContract = OMIdentity(address(omIdentityProxy));
-        omIdentityProxyContract.initialize("OpenMind Identity", "OMI", "https://api.openmind.org/metadata/human-operator/", 50000, msg.sender);
 
         console.log("Set implementation");
     }

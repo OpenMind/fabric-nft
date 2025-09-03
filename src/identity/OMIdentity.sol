@@ -18,6 +18,9 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     /// @notice Base URI for token metadata
     string private _baseTokenURI;
 
+    /// @notice Mapping to track if an address already has an NFT
+    mapping(address => bool) private _hasNFT;
+
     /// @notice Events
     event TokenMinted(address indexed to, uint256 indexed tokenId, string tokenURI);
     event BaseURIUpdated(string newBaseURI);
@@ -28,6 +31,7 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     error MaxSupplyCannotBeZero();
     error MaxSupplyCannotBeDecreased();
     error TransfersDisabled();
+    error AddressAlreadyHasNFT(address account);
 
     /// @notice Constructor - disabled for upgradeable contracts
     /// @custom:oz-upgrades-unsafe-allow constructor
@@ -63,6 +67,10 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     /// @param to The address to mint the token to
     /// @return The token ID of the minted token
     function mint(address to) external onlyOwner returns (uint256) {
+        if (_hasNFT[to]) {
+            revert AddressAlreadyHasNFT(to);
+        }
+
         uint256 tokenId = _nextTokenId;
 
         if (tokenId > maxSupply) {
@@ -70,6 +78,7 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
         }
 
         _nextTokenId++;
+        _hasNFT[to] = true;
         _safeMint(to, tokenId);
         _setTokenURI(tokenId, Strings.toString(tokenId));
 
@@ -81,6 +90,10 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     /// @param to The addresses to mint tokens to
     function batchMint(address[] calldata to) external onlyOwner {
         for (uint256 i = 0; i < to.length; i++) {
+            if (_hasNFT[to[i]]) {
+                revert AddressAlreadyHasNFT(to[i]);
+            }
+
             uint256 tokenId = _nextTokenId;
 
             if (tokenId > maxSupply) {
@@ -88,6 +101,7 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
             }
 
             _nextTokenId++;
+            _hasNFT[to[i]] = true;
             _safeMint(to[i], tokenId);
             _setTokenURI(tokenId, Strings.toString(tokenId));
 
@@ -147,6 +161,8 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     /// @notice Burn a token (only owner)
     /// @param tokenId The token ID to burn
     function burn(uint256 tokenId) external onlyOwner {
+        address owner = ownerOf(tokenId);
+        _hasNFT[owner] = false;
         _burn(tokenId);
     }
 
@@ -154,6 +170,13 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     /// @return The version string
     function version() external pure returns (string memory) {
         return "v1.0.0";
+    }
+
+    /// @notice Check if an address already has an NFT
+    /// @param account The address to check
+    /// @return True if the address has an NFT, false otherwise
+    function hasNFT(address account) external view returns (bool) {
+        return _hasNFT[account];
     }
 
     /// @notice Override transferFrom to disable transfers (except minting)
