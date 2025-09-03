@@ -12,6 +12,7 @@ optimizer = true
 optimizer_runs = 999999
 remappings = [
   '@openzeppelin/=lib/openzeppelin-contracts/',
+  '@openzeppelin-upgradeable/=lib/openzeppelin-contracts-upgradeable/',
 ]
 extra_output = ['devdoc', 'userdoc', 'metadata', 'storageLayout']
 bytecode_hash = 'none'

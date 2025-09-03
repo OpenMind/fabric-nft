@@ -49,8 +49,7 @@ contract Deploy is Script {
     function deployImplementations() public broadcast {
         console.log("Deploying implementations");
 
-        OMIdentity omIdentity = new OMIdentity("OpenMind Identity", "OMI", msg.sender);
-        omIdentity.initialize("https://api.openmind.org/metadata/human-operator/", 50000, msg.sender);
+        OMIdentity omIdentity = new OMIdentity();
 
         addresses["OMIdentity"] = address(omIdentity);
 
@@ -69,7 +68,7 @@ contract Deploy is Script {
         omIdentityProxy.upgradeTo(address(omIdentity));
 
         OMIdentity omIdentityProxyContract = OMIdentity(address(omIdentityProxy));
-        omIdentityProxyContract.initialize("https://api.openmind.org/metadata/human-operator/", 50000, msg.sender);
+        omIdentityProxyContract.initialize("OpenMind Identity", "OMI", "https://api.openmind.org/metadata/human-operator/", 50000, msg.sender);
 
         console.log("Set implementation");
     }

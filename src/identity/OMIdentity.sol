@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
-import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
-import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
-import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin-upgradeable/contracts/token/ERC721/ERC721Upgradeable.sol";
+import "@openzeppelin-upgradeable/contracts/token/ERC721/extensions/ERC721URIStorageUpgradeable.sol";
+import "@openzeppelin-upgradeable/contracts/access/OwnableUpgradeable.sol";
 import "@openzeppelin/contracts/utils/Strings.sol";
 
 /// @title OMIdentity NFT Contract
 /// @notice A standard NFT contract for OpenMind Identity tokens
-contract OMIdentity is ERC721, ERC721URIStorage, Ownable {
+contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUpgradeable {
     /// @notice Current token ID counter
     uint256 private _nextTokenId;
 
@@ -29,31 +29,34 @@ contract OMIdentity is ERC721, ERC721URIStorage, Ownable {
     error MaxSupplyCannotBeDecreased();
     error TransfersDisabled();
 
-    /// @notice Constructor
-    /// @param name_ The name of the NFT collection
-    /// @param symbol_ The symbol of the NFT collection
-    /// @param owner_ The owner of the contract
-    constructor(
-        string memory name_,
-        string memory symbol_,
-        address owner_
-    ) ERC721(name_, symbol_) Ownable(owner_) {}
+    /// @notice Constructor - disabled for upgradeable contracts
+    /// @custom:oz-upgrades-unsafe-allow constructor
+    constructor() {
+        _disableInitializers();
+    }
 
     /// @notice Initialize function for proxy deployment
+    /// @param name_ The name of the NFT collection
+    /// @param symbol_ The symbol of the NFT collection
     /// @param baseTokenURI_ The base URI for token metadata
     /// @param maxSupply_ The maximum supply of tokens
     /// @param owner_ The owner of the contract
     function initialize(
+        string memory name_,
+        string memory symbol_,
         string memory baseTokenURI_,
         uint256 maxSupply_,
         address owner_
-    ) external {
+    ) external initializer {
+        __ERC721_init(name_, symbol_);
+        __ERC721URIStorage_init();
+        __Ownable_init(owner_);
+
         if (maxSupply_ == 0) revert MaxSupplyCannotBeZero();
 
         _baseTokenURI = baseTokenURI_;
         maxSupply = maxSupply_;
         _nextTokenId = 1;
-        _transferOwnership(owner_);
     }
 
     /// @notice Mint a new token (only owner)
@@ -125,7 +128,7 @@ contract OMIdentity is ERC721, ERC721URIStorage, Ownable {
     function tokenURI(uint256 tokenId)
         public
         view
-        override(ERC721, ERC721URIStorage)
+        override(ERC721Upgradeable, ERC721URIStorageUpgradeable)
         returns (string memory)
     {
         return super.tokenURI(tokenId);
@@ -135,7 +138,7 @@ contract OMIdentity is ERC721, ERC721URIStorage, Ownable {
     function supportsInterface(bytes4 interfaceId)
         public
         view
-        override(ERC721, ERC721URIStorage)
+        override(ERC721Upgradeable, ERC721URIStorageUpgradeable)
         returns (bool)
     {
         return super.supportsInterface(interfaceId);
@@ -153,15 +156,21 @@ contract OMIdentity is ERC721, ERC721URIStorage, Ownable {
         return "v1.0.0";
     }
 
-    /// @notice Override transferFrom to disable transfers
-    /// @dev Reverts all transfer attempts
-    function transferFrom(address, address, uint256) public pure override(ERC721, IERC721) {
+    /// @notice Override transferFrom to disable transfers (except minting)
+    function transferFrom(address from, address to, uint256 tokenId) public override(ERC721Upgradeable, IERC721) {
+        if (from == address(0)) {
+            super.transferFrom(from, to, tokenId);
+            return;
+        }
         revert TransfersDisabled();
     }
 
-    /// @notice Override safeTransferFrom with data to disable transfers
-    /// @dev Reverts all transfer attempts (this will also disable the 2-parameter version)
-    function safeTransferFrom(address, address, uint256, bytes memory) public pure override(ERC721, IERC721) {
+    /// @notice Override safeTransferFrom to disable transfers (except minting)
+    function safeTransferFrom(address from, address to, uint256 tokenId, bytes memory data) public override(ERC721Upgradeable, IERC721) {
+        if (from == address(0)) {
+            super.safeTransferFrom(from, to, tokenId, data);
+            return;
+        }
         revert TransfersDisabled();
     }
 }

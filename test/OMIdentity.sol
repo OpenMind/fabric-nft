@@ -17,17 +17,15 @@ contract OMIdentityTest is Test {
 
     function setUp() public {
         proxy = new Proxy({ _admin: owner });
-        omIdentity = new OMIdentity(
-            "OpenMind Indentity",
-            "OMI",
-            address(this)
-        );
+        omIdentity = new OMIdentity();
 
         vm.prank(owner);
         proxy.upgradeTo(address(omIdentity));
 
         omIdentity = OMIdentity(address(proxy));
         omIdentity.initialize(
+            "OpenMind Identity",
+            "OMI",
             "https://api.openmind.org/metadata/human-operator/",
             10,
             owner
