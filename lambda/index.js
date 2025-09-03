@@ -16,7 +16,7 @@ const BASE_NFT_CONTRACT_ADDRESS = "0x1A92f7381B9F03921564a437210bB9396471050C";
 
 const NFT_CONTRACT_ADDRESS = process.env.STAGE === "prod" ? BASE_NFT_CONTRACT_ADDRESS : BASE_SEPOLIA_NFT_CONTRACT_ADDRESS;
 
-const mintNFT = async (recipientAddress, tokenUri) => {
+const mintNFT = async (recipientAddress) => {
 
   const client = createPublicClient({
     chain: baseSepolia,
@@ -35,7 +35,6 @@ const mintNFT = async (recipientAddress, tokenUri) => {
       name: "mint",
       inputs: [
         { name: "to", type: "address", internalType: "address" },
-        { name: "uri", type: "string", internalType: "string" },
       ],
       outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
       stateMutability: "nonpayable",
@@ -68,7 +67,7 @@ const mintNFT = async (recipientAddress, tokenUri) => {
     abi: abi,
     functionName: "mint",
     to: NFT_CONTRACT_ADDRESS,
-    args: [recipientAddress, tokenUri],
+    args: [recipientAddress],
   };
   const calls = [mintTo];
 
@@ -109,7 +108,6 @@ exports.handler = async (event, context) => {
 
     const recipientAddress =
       body?.recipientAddress || body?.to || event.recipientAddress;
-    const tokenUri = body?.tokenUri || body?.uri || event.tokenUri || "1";
 
     if (!recipientAddress) {
       return {
@@ -126,7 +124,7 @@ exports.handler = async (event, context) => {
       };
     }
 
-    const result = await mintNFT(recipientAddress, tokenUri);
+    const result = await mintNFT(recipientAddress);
 
     console.log("✅ Transaction successfully sponsored!");
     console.log(
