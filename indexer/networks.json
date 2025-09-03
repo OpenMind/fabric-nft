@@ -4,5 +4,11 @@
       "address": "0x7c0ee697fe0889f173f4c81382463982a82264a9",
       "startBlock": 30540006
     }
+  },
+  "base": {
+    "OMIdentity": {
+      "address": "0xd62a1751f859da851ee3b0874b764395602338c6",
+      "startBlock": 35065042
+    }
   }
 }
