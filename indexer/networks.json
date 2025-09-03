@@ -1,0 +1,8 @@
+{
+  "base-sepolia": {
+    "OMIdentity": {
+      "address": "0x7c0ee697fe0889f173f4c81382463982a82264a9",
+      "startBlock": 30540006
+    }
+  }
+}
