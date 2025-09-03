@@ -43,7 +43,6 @@ contract Deploy is Script {
         console.log("Deploying implementations");
 
         OMIdentity omIdentity = new OMIdentity();
-        omIdentity.initialize("OpenMind Identity", "OMI", "https://api.openmind.org/metadata/human-operator/", 50000, msg.sender);
 
         addresses["OMIdentity"] = address(omIdentity);
 
