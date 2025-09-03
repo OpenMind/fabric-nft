@@ -1,6 +1,6 @@
 const { createPublicClient, http } = require("viem");
 const { toCoinbaseSmartAccount } = require("viem/account-abstraction");
-const { baseSepolia } = require("viem/chains");
+const { baseSepolia, base } = require("viem/chains");
 const { privateKeyToAccount } = require("viem/accounts");
 const { createBundlerClient } = require("viem/account-abstraction");
 
@@ -15,6 +15,8 @@ const BASE_SEPOLIA_NFT_CONTRACT_ADDRESS = "0x7c0EE697fE0889f173F4c81382463982a82
 const BASE_NFT_CONTRACT_ADDRESS = "0xd62a1751f859da851ee3b0874b764395602338c6";
 
 const NFT_CONTRACT_ADDRESS = process.env.STAGE === "prod" ? BASE_NFT_CONTRACT_ADDRESS : BASE_SEPOLIA_NFT_CONTRACT_ADDRESS;
+
+const CHAIN = process.env.STAGE === "prod" ? base : baseSepolia;
 
 const mintNFT = async (recipientAddress) => {
 
@@ -60,7 +62,7 @@ const mintNFT = async (recipientAddress) => {
     account,
     client,
     transport: http(RPC_URL),
-    chain: baseSepolia,
+    chain: CHAIN,
   });
 
   const mintTo = {
