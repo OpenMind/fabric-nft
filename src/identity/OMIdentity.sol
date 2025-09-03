@@ -4,6 +4,7 @@ pragma solidity 0.8.24;
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/token/ERC721/extensions/ERC721URIStorage.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
+import "@openzeppelin/contracts/utils/Strings.sol";
 
 /// @title OMIdentity NFT Contract
 /// @notice A standard NFT contract for OpenMind Identity tokens
@@ -57,9 +58,8 @@ contract OMIdentity is ERC721, ERC721URIStorage, Ownable {
 
     /// @notice Mint a new token (only owner)
     /// @param to The address to mint the token to
-    /// @param uri The URI for the token metadata
     /// @return The token ID of the minted token
-    function mint(address to, string memory uri) external onlyOwner returns (uint256) {
+    function mint(address to) external onlyOwner returns (uint256) {
         uint256 tokenId = _nextTokenId;
 
         if (tokenId > maxSupply) {
@@ -68,18 +68,15 @@ contract OMIdentity is ERC721, ERC721URIStorage, Ownable {
 
         _nextTokenId++;
         _safeMint(to, tokenId);
-        _setTokenURI(tokenId, uri);
+        _setTokenURI(tokenId, Strings.toString(tokenId));
 
-        emit TokenMinted(to, tokenId, uri);
+        emit TokenMinted(to, tokenId, Strings.toString(tokenId));
         return tokenId;
     }
 
     /// @notice Batch mint tokens
     /// @param to The addresses to mint tokens to
-    /// @param uris The URIs for the token metadata
-    function batchMint(address[] calldata to, string[] calldata uris) external onlyOwner {
-        require(to.length == uris.length, "Arrays length mismatch");
-
+    function batchMint(address[] calldata to) external onlyOwner {
         for (uint256 i = 0; i < to.length; i++) {
             uint256 tokenId = _nextTokenId;
 
@@ -89,9 +86,9 @@ contract OMIdentity is ERC721, ERC721URIStorage, Ownable {
 
             _nextTokenId++;
             _safeMint(to[i], tokenId);
-            _setTokenURI(tokenId, uris[i]);
+            _setTokenURI(tokenId, Strings.toString(tokenId));
 
-            emit TokenMinted(to[i], tokenId, uris[i]);
+            emit TokenMinted(to[i], tokenId, Strings.toString(tokenId));
         }
     }
 

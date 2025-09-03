@@ -52,7 +52,7 @@ contract OMIdentityTest is Test {
     /// @dev Test that the owner can mint a token.
     function testOwnerCanMint() public {
         vm.prank(owner);
-        uint256 tokenId = omIdentity.mint(addr1, "1");
+        uint256 tokenId = omIdentity.mint(addr1);
         assertEq(tokenId, 1);
         assertEq(omIdentity.ownerOf(tokenId), addr1);
     }
@@ -60,7 +60,7 @@ contract OMIdentityTest is Test {
     /// @dev Test that the base URI is set correctly.
     function testBaseURI() public {
         vm.prank(owner);
-        uint256 tokenId = omIdentity.mint(addr1, "1");
+        uint256 tokenId = omIdentity.mint(addr1);
         assertEq(tokenId, 1);
         assertEq(omIdentity.ownerOf(tokenId), addr1);
         assertEq(omIdentity.tokenURI(1), "https://api.openmind.org/metadata/human-operator/1");
@@ -70,10 +70,10 @@ contract OMIdentityTest is Test {
     function testMintBeyondMaxSupplyReverts() public {
         vm.startPrank(owner);
         for (uint256 i = 1; i <= 10; i++) {
-            omIdentity.mint(addr1, vm.toString(i));
+            omIdentity.mint(addr1);
         }
         vm.expectRevert(OMIdentity.MaxSupplyExceeded.selector);
-        omIdentity.mint(addr1, "11");
+        omIdentity.mint(addr1);
         vm.stopPrank();
     }
 
@@ -81,21 +81,17 @@ contract OMIdentityTest is Test {
     function testNonOwnerCannotMint() public {
         vm.prank(addr1);
         vm.expectRevert();
-        omIdentity.mint(addr1, "1");
+        omIdentity.mint(addr1);
     }
 
     /// @dev Test the batch minting functionality.
     function testBatchMint() public {
         address[] memory recipients = new address[](3);
-        string[] memory uris = new string[](3);
         recipients[0] = addr1;
         recipients[1] = address(0x789);
         recipients[2] = address(0xABC);
-        uris[0] = "1";
-        uris[1] = "2";
-        uris[2] = "3";
         vm.prank(owner);
-        omIdentity.batchMint(recipients, uris);
+        omIdentity.batchMint(recipients);
         assertEq(omIdentity.ownerOf(1), addr1);
         assertEq(omIdentity.ownerOf(2), address(0x789));
         assertEq(omIdentity.ownerOf(3), address(0xABC));
@@ -104,7 +100,7 @@ contract OMIdentityTest is Test {
     /// @dev Test that transfers are disabled.
     function testTransfersDisabled() public {
         vm.prank(owner);
-        uint256 tokenId = omIdentity.mint(addr1, "1");
+        uint256 tokenId = omIdentity.mint(addr1);
         vm.prank(addr1);
         vm.expectRevert(OMIdentity.TransfersDisabled.selector);
         omIdentity.transferFrom(addr1, address(0x789), tokenId);
@@ -113,9 +109,9 @@ contract OMIdentityTest is Test {
     /// @dev Test total supply.
     function testTotalSupply() public {
         vm.prank(owner);
-        omIdentity.mint(addr1, "1");
+        omIdentity.mint(addr1);
         vm.prank(owner);
-        omIdentity.mint(addr1, "2");
+        omIdentity.mint(addr1);
         assertEq(omIdentity.totalSupply(), 2);
     }
 }
