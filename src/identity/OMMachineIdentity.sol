@@ -42,7 +42,7 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
         string tokenURI,
         string machine_type,
         string machine_name,
-        string indexed api_key_id
+        string api_key_id
     );
     event BaseURIUpdated(string newBaseURI);
     event MaxSupplyUpdated(uint256 newMaxSupply);
@@ -53,7 +53,7 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     );
     event TokenMetadataUpdated(
         uint256 indexed tokenId,
-        string indexed key,
+        string key,
         string value
     );
 

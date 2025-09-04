@@ -2,16 +2,18 @@
   "name": "openmind-identity",
   "license": "UNLICENSED",
   "scripts": {
-    "codegen:base-sepolia": "graph codegen subgraph.base-sepolia.yaml",
-    "codegen:base": "graph codegen subgraph.base.yaml",
-    "build:base-sepolia": "graph build subgraph.base-sepolia.yaml",
-    "build:base": "graph build subgraph.base.yaml",
-    "deploy:base-sepolia": "graph deploy --node https://api.studio.thegraph.com/deploy/ openmind-identity-base-sepolia subgraph.base-sepolia.yaml",
-    "deploy:base": "graph deploy --node https://api.studio.thegraph.com/deploy/ openmind-identity-base subgraph.base.yaml",
-    "create-local": "graph create --node http://localhost:8020/ openmind-identity",
-    "remove-local": "graph remove --node http://localhost:8020/ openmind-identity",
-    "deploy-local": "graph deploy --node http://localhost:8020/ --ipfs http://localhost:5001 openmind-identity",
-    "test": "graph test"
+    "codegen:OMI:base-sepolia": "graph codegen subgraph.OMI.base-sepolia.yaml",
+    "codegen:OMI:base": "graph codegen subgraph.OMI.base.yaml",
+    "build:OMI:base-sepolia": "graph build subgraph.OMI.base-sepolia.yaml",
+    "build:OMI:base": "graph build subgraph.OMI.base.yaml",
+    "deploy:OMI:base-sepolia": "graph deploy --node https://api.studio.thegraph.com/deploy/ openmind-identity-base-sepolia subgraph.OMI.base-sepolia.yaml",
+    "deploy:OMI:base": "graph deploy --node https://api.studio.thegraph.com/deploy/ openmind-identity-base subgraph.OMI.base.yaml",
+    "codegen:OMMI:base-sepolia": "graph codegen subgraph.OMMI.base-sepolia.yaml",
+    "codegen:OMMI:base": "graph codegen subgraph.OMMI.base.yaml",
+    "build:OMMI:base-sepolia": "graph build subgraph.OMMI.base-sepolia.yaml",
+    "build:OMMI:base": "graph build subgraph.OMMI.base.yaml",
+    "deploy:OMMI:base-sepolia": "graph deploy --node https://api.studio.thegraph.com/deploy/ openmind-machine-identity-base-sepolia subgraph.OMMI.base-sepolia.yaml",
+    "deploy:OMMI:base": "graph deploy --node https://api.studio.thegraph.com/deploy/ openmind-machine-identity-base subgraph.OMMI.base.yaml"
   },
   "dependencies": {
     "@graphprotocol/graph-cli": "0.84.0",

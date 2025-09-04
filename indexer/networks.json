@@ -3,12 +3,20 @@
     "OMIdentity": {
       "address": "0x7c0ee697fe0889f173f4c81382463982a82264a9",
       "startBlock": 30540006
+    },
+    "OMMachineIdentity": {
+      "address": "0x62967f2dc453ddb56b7ec39f6e8e3acb3e12ef32",
+      "startBlock": 30593776
     }
   },
   "base": {
     "OMIdentity": {
       "address": "0xd62a1751f859da851ee3b0874b764395602338c6",
       "startBlock": 35065042
+    },
+    "OMMachineIdentity": {
+      "address": "0x4d571a868d30b89efc92350a864de5247506da32",
+      "startBlock": 35108857
     }
   }
 }

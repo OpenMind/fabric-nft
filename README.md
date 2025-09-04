@@ -14,8 +14,8 @@
 
 ### Base Sepolia
 - OM Machine Identity Proxy: `0x62967f2dc453ddb56b7ec39f6e8e3acb3e12ef32`
-- OM Machine Identity Implementation: `0x710D4f2aD4B87a05a7fcb09577931EFf91Af159E`
+- OM Machine Identity Implementation: `0xffd8d85b5bd025c1dff2faf36650f4ef08ba48b2`
 
 ### Base Mainnet
 - OM Machine Identity Proxy: `0x4d571a868d30b89efc92350a864de5247506da32`
-- OM Machine Identity Implementation: `0xcabd207941724c2b44d58905de95ee357213887d`
+- OM Machine Identity Implementation: `0x24c4d0d30f267a3e0653fc31a30477a18dba024e`
