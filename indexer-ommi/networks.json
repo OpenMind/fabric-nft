@@ -1,7 +1,7 @@
 {
   "base-sepolia": {
     "OMMachineIdentity": {
-      "address": "0x62967f2dc453ddb56b7ec39f6e8e3acb3e12ef32",
+      "address": "0x710D4f2aD4B87a05a7fcb09577931EFf91Af159E",
       "startBlock": 30593776
     }
   }
