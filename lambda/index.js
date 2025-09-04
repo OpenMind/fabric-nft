@@ -16,7 +16,7 @@ const BASE_OMI_NFT_CONTRACT_ADDRESS = "0xd62a1751f859da851ee3b0874b764395602338c
 const OMI_NFT_CONTRACT_ADDRESS = process.env.STAGE === "prod" ? BASE_OMI_NFT_CONTRACT_ADDRESS : BASE_SEPOLIA_OMI_NFT_CONTRACT_ADDRESS;
 
 const BASE_SEPOLIA_OMMI_NFT_CONTRACT_ADDRESS = "0x62967f2dc453ddb56b7ec39f6e8e3acb3e12ef32";
-const BASE_OMMI_NFT_CONTRACT_ADDRESS = "0x62967f2dc453ddb56b7ec39f6e8e3acb3e12ef32";
+const BASE_OMMI_NFT_CONTRACT_ADDRESS = "0x4d571a868d30b89efc92350a864de5247506da32";
 const OMMI_NFT_CONTRACT_ADDRESS = process.env.STAGE === "prod" ? BASE_OMMI_NFT_CONTRACT_ADDRESS : BASE_SEPOLIA_OMMI_NFT_CONTRACT_ADDRESS;
 
 const CHAIN = process.env.STAGE === "prod" ? base : baseSepolia;
@@ -181,15 +181,16 @@ exports.handler = async (event, context) => {
     if (MINT_TYPE === "OMMI") {
       const recipientAddress =
         body?.recipientAddress || body?.to || event.recipientAddress;
-      const machine_type = body?.machineType || event.machineType;
-      const machine_name = body?.machineName || event.machineName;
-      const api_key_id = body?.apiKeyId || event.apiKeyId;
+      const machineType = body?.machineType || event.machineType;
+      const machineName = body?.machineName || event.machineName;
+      const apiKeyId = body?.apiKeyId || event.apiKeyId;
 
-      if (!recipientAddress || !machine_type || !machine_name || !api_key_id) {
-        return createResponse(400, "Missing required parameters: recipientAddress, machine_type, machine_name, api_key_id", true);
+      if (!recipientAddress || !machineType || !machineName || !apiKeyId) {
+        console.log(`Received incomplete parameters: ${recipientAddress}, ${machineType}, ${machineName}, ${apiKeyId}`);
+        return createResponse(400, "Missing required parameters: recipientAddress, machineType, machineName, apiKeyId", true);
       }
 
-      result = await mintNFT(MINT_TYPE, recipientAddress, machine_type, machine_name, api_key_id);
+      result = await mintNFT(MINT_TYPE, recipientAddress, machineType, machineName, apiKeyId);
     }
 
     console.log("✅ Transaction successfully sponsored!");

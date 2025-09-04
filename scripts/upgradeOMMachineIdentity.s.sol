@@ -46,8 +46,8 @@ contract Deploy is Script {
         console.log("Setting implementation");
         OMMachineIdentity omMachineIdentity = OMMachineIdentity(addresses["OMMachineIdentity"]);
 
-        address proxyAddress = vm.envAddress("OM_IDENTITY_PROXY");
-        require(proxyAddress != address(0), "OM_IDENTITY_PROXY environment variable not set");
+        address proxyAddress = vm.envAddress("OMMI_IDENTITY_PROXY");
+        require(proxyAddress != address(0), "OMMI_IDENTITY_PROXY environment variable not set");
 
         Proxy omMachineIdentityProxy = Proxy(payable(proxyAddress));
         omMachineIdentityProxy.upgradeTo(address(omMachineIdentity));

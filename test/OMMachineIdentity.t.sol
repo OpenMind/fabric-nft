@@ -46,7 +46,7 @@ contract OMMachineIdentityTest is Test {
 
     /// @dev Test that the version is set correctly.
     function testVersion() public view {
-        assertEq(omMachineIdentity.version(), "v1.1.0");
+        assertEq(omMachineIdentity.version(), "v1.2.0");
     }
 
     /// @dev Test that the owner is set correctly.
@@ -277,22 +277,22 @@ contract OMMachineIdentityTest is Test {
         vm.stopPrank();
     }
 
-    /// @dev Test that machine data persists after burn (for historical purposes).
+    /// @dev Test that machine data is cleaned up after burn.
     function testMachineDataPersistsAfterBurn() public {
         vm.startPrank(owner);
         uint256 tokenId = omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
 
-        // Store the timestamp for comparison
-        uint256 createdAt = block.timestamp;
-
         omMachineIdentity.burn(tokenId);
 
-        // Machine data should still be accessible even after burn
+        // Machine data should be cleared after burn
         OMMachineIdentity.MachineData memory data = omMachineIdentity.getMachineData(tokenId);
-        assertEq(data.machineType, MACHINE_TYPE_1);
-        assertEq(data.machineName, MACHINE_NAME_1);
-        assertEq(data.apiKeyId, API_KEY_1);
-        assertEq(data.createdAt, createdAt);
+        assertEq(data.machineType, "");
+        assertEq(data.machineName, "");
+        assertEq(data.apiKeyId, "");
+        assertEq(data.createdAt, 0);
+
+        // API key should be available for reuse
+        assertFalse(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
         vm.stopPrank();
     }
 
@@ -436,5 +436,160 @@ contract OMMachineIdentityTest is Test {
         omMachineIdentity.setTokenMetadata(tokenId, "test", "");
 
         assertEq(omMachineIdentity.getTokenMetadata(tokenId, "test"), "");
+    }
+
+    /// @dev Test that each apiKeyId can only have one NFT.
+    function testApiKeyIdUniqueness() public {
+        vm.startPrank(owner);
+
+        // First mint should succeed
+        uint256 tokenId1 = omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
+        assertEq(tokenId1, 1);
+
+        // Second mint with same apiKeyId should fail
+        vm.expectRevert(abi.encodeWithSelector(OMMachineIdentity.ApiKeyIdAlreadyUsed.selector, API_KEY_1));
+        omMachineIdentity.mint(addr2, MACHINE_TYPE_2, MACHINE_NAME_2, API_KEY_1);
+
+        vm.stopPrank();
+    }
+
+    /// @dev Test that batch mint fails if any apiKeyId is duplicate.
+    function testBatchMintFailsWithDuplicateApiKey() public {
+        address[] memory recipients = new address[](2);
+        recipients[0] = addr1;
+        recipients[1] = addr2;
+
+        string[] memory machineTypes = new string[](2);
+        machineTypes[0] = MACHINE_TYPE_1;
+        machineTypes[1] = MACHINE_TYPE_2;
+
+        string[] memory machineNames = new string[](2);
+        machineNames[0] = MACHINE_NAME_1;
+        machineNames[1] = MACHINE_NAME_2;
+
+        string[] memory apiKeys = new string[](2);
+        apiKeys[0] = API_KEY_1;
+        apiKeys[1] = API_KEY_1; // Duplicate API key
+
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(OMMachineIdentity.ApiKeyIdAlreadyUsed.selector, API_KEY_1));
+        omMachineIdentity.batchMint(recipients, machineTypes, machineNames, apiKeys);
+    }
+
+    /// @dev Test that batch mint fails if apiKeyId already exists.
+    function testBatchMintFailsWithExistingApiKey() public {
+        vm.prank(owner);
+        omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
+
+        address[] memory recipients = new address[](1);
+        recipients[0] = addr2;
+
+        string[] memory machineTypes = new string[](1);
+        machineTypes[0] = MACHINE_TYPE_2;
+
+        string[] memory machineNames = new string[](1);
+        machineNames[0] = MACHINE_NAME_2;
+
+        string[] memory apiKeys = new string[](1);
+        apiKeys[0] = API_KEY_1; // Already used API key
+
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(OMMachineIdentity.ApiKeyIdAlreadyUsed.selector, API_KEY_1));
+        omMachineIdentity.batchMint(recipients, machineTypes, machineNames, apiKeys);
+    }
+
+    /// @dev Test updating machine data with new apiKeyId.
+    function testUpdateMachineDataWithNewApiKey() public {
+        vm.startPrank(owner);
+        uint256 tokenId = omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
+
+        // Update to a new API key should succeed
+        omMachineIdentity.updateMachineData(tokenId, MACHINE_TYPE_2, API_KEY_2);
+
+        // Verify the data was updated
+        OMMachineIdentity.MachineData memory data = omMachineIdentity.getMachineData(tokenId);
+        assertEq(data.apiKeyId, API_KEY_2);
+
+        // Verify the old API key is available
+        assertFalse(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
+        // Verify the new API key is used
+        assertTrue(omMachineIdentity.isApiKeyIdUsed(API_KEY_2));
+        assertEq(omMachineIdentity.getTokenIdByApiKey(API_KEY_2), tokenId);
+
+        vm.stopPrank();
+    }
+
+    /// @dev Test updating machine data with existing apiKeyId fails.
+    function testUpdateMachineDataWithExistingApiKey() public {
+        vm.startPrank(owner);
+        uint256 tokenId1 = omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
+        uint256 tokenId2 = omMachineIdentity.mint(addr2, MACHINE_TYPE_2, MACHINE_NAME_2, API_KEY_2);
+
+        // Try to update tokenId1 with API_KEY_2 (already used by tokenId2)
+        vm.expectRevert(abi.encodeWithSelector(OMMachineIdentity.ApiKeyIdAlreadyUsed.selector, API_KEY_2));
+        omMachineIdentity.updateMachineData(tokenId1, MACHINE_TYPE_2, API_KEY_2);
+
+        vm.stopPrank();
+    }
+
+    /// @dev Test updating machine data with same apiKeyId (no change).
+    function testUpdateMachineDataWithSameApiKey() public {
+        vm.startPrank(owner);
+        uint256 tokenId = omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
+
+        // Update with same API key should succeed
+        omMachineIdentity.updateMachineData(tokenId, MACHINE_TYPE_2, API_KEY_1);
+
+        // Verify the data was updated
+        OMMachineIdentity.MachineData memory data = omMachineIdentity.getMachineData(tokenId);
+        assertEq(data.machineType, MACHINE_TYPE_2);
+        assertEq(data.apiKeyId, API_KEY_1);
+
+        // API key should still be used by this token
+        assertTrue(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
+        assertEq(omMachineIdentity.getTokenIdByApiKey(API_KEY_1), tokenId);
+
+        vm.stopPrank();
+    }
+
+    /// @dev Test helper functions for API key management.
+    function testApiKeyHelperFunctions() public {
+        vm.startPrank(owner);
+
+        // Initially, API key should not be used
+        assertFalse(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
+        assertEq(omMachineIdentity.getTokenIdByApiKey(API_KEY_1), 0);
+
+        // After minting, API key should be used
+        uint256 tokenId = omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
+        assertTrue(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
+        assertEq(omMachineIdentity.getTokenIdByApiKey(API_KEY_1), tokenId);
+
+        // After burning, API key should be available again
+        omMachineIdentity.burn(tokenId);
+        assertFalse(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
+        assertEq(omMachineIdentity.getTokenIdByApiKey(API_KEY_1), 0);
+
+        vm.stopPrank();
+    }
+
+    /// @dev Test that apiKeyId can be reused after burn.
+    function testApiKeyReuseAfterBurn() public {
+        vm.startPrank(owner);
+
+        // Mint with API_KEY_1
+        uint256 tokenId1 = omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
+        assertTrue(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
+
+        // Burn the token
+        omMachineIdentity.burn(tokenId1);
+        assertFalse(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
+
+        // Should be able to mint with the same API key again
+        uint256 tokenId2 = omMachineIdentity.mint(addr2, MACHINE_TYPE_2, MACHINE_NAME_2, API_KEY_1);
+        assertTrue(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
+        assertEq(omMachineIdentity.getTokenIdByApiKey(API_KEY_1), tokenId2);
+
+        vm.stopPrank();
     }
 }

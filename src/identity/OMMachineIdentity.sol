@@ -29,6 +29,9 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     /// @notice Mapping from token ID to machine data
     mapping(uint256 => MachineData) public machineData;
 
+    /// @notice Mapping from apiKeyId to token ID
+    mapping(string => uint256) public apiKeyToTokenId;
+
     /// @notice Additional metadata for tokens (extensible key-value pairs)
     mapping(uint256 => mapping(string => string)) public tokenMetadata;
 
@@ -61,6 +64,7 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     error TransfersDisabled();
     error AddressAlreadyHasNFT(address account);
     error TokenDoesNotExist(uint256 tokenId);
+    error ApiKeyIdAlreadyUsed(string apiKeyId);
 
     /// @notice Constructor - disabled for upgradeable contracts
     /// @custom:oz-upgrades-unsafe-allow constructor
@@ -105,6 +109,10 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
             revert MaxSupplyExceeded();
         }
 
+        if (apiKeyToTokenId[api_key_id] != 0) {
+            revert ApiKeyIdAlreadyUsed(api_key_id);
+        }
+
         _nextTokenId++;
         _safeMint(to, tokenId);
         _setTokenURI(tokenId, Strings.toString(tokenId));
@@ -115,6 +123,8 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
             apiKeyId: api_key_id,
             createdAt: block.timestamp
         });
+
+        apiKeyToTokenId[api_key_id] = tokenId;
 
         emit TokenMinted(to, tokenId, Strings.toString(tokenId), machine_type, machine_name, api_key_id);
         return tokenId;
@@ -134,6 +144,10 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
                 revert MaxSupplyExceeded();
             }
 
+            if (apiKeyToTokenId[api_key_id[i]] != 0) {
+                revert ApiKeyIdAlreadyUsed(api_key_id[i]);
+            }
+
             _nextTokenId++;
             _safeMint(to[i], tokenId);
             _setTokenURI(tokenId, Strings.toString(tokenId));
@@ -144,6 +158,8 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
                 apiKeyId: api_key_id[i],
                 createdAt: block.timestamp
             });
+
+            apiKeyToTokenId[api_key_id[i]] = tokenId;
 
             emit TokenMinted(to[i], tokenId, Strings.toString(tokenId), machine_type[i], machine_name[i], api_key_id[i]);
         }
@@ -159,6 +175,15 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
         string memory api_key_id
     ) external onlyOwner {
         if (_ownerOf(tokenId) == address(0)) revert TokenDoesNotExist(tokenId);
+
+        string memory currentApiKeyId = machineData[tokenId].apiKeyId;
+        if (keccak256(bytes(currentApiKeyId)) != keccak256(bytes(api_key_id))) {
+            if (apiKeyToTokenId[api_key_id] != 0) {
+                revert ApiKeyIdAlreadyUsed(api_key_id);
+            }
+            delete apiKeyToTokenId[currentApiKeyId];
+            apiKeyToTokenId[api_key_id] = tokenId;
+        }
 
         machineData[tokenId].machineType = machine_type;
         machineData[tokenId].apiKeyId = api_key_id;
@@ -194,6 +219,20 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     /// @return The machine data struct
     function getMachineData(uint256 tokenId) external view returns (MachineData memory) {
         return machineData[tokenId];
+    }
+
+    /// @notice Check if an apiKeyId is already used and get its token ID
+    /// @param apiKeyId The API key ID to check
+    /// @return tokenId The token ID associated with the apiKeyId (0 if not used)
+    function getTokenIdByApiKey(string memory apiKeyId) external view returns (uint256) {
+        return apiKeyToTokenId[apiKeyId];
+    }
+
+    /// @notice Check if an apiKeyId is already used
+    /// @param apiKeyId The API key ID to check
+    /// @return Whether the apiKeyId is already used
+    function isApiKeyIdUsed(string memory apiKeyId) external view returns (bool) {
+        return apiKeyToTokenId[apiKeyId] != 0;
     }
 
     /// @notice Get the total number of tokens minted
@@ -248,13 +287,18 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     /// @notice Burn a token (only owner)
     /// @param tokenId The token ID to burn
     function burn(uint256 tokenId) external onlyOwner {
+        // Clean up the apiKeyId mapping before burning
+        string memory apiKeyId = machineData[tokenId].apiKeyId;
+        delete apiKeyToTokenId[apiKeyId];
+        delete machineData[tokenId];
+
         _burn(tokenId);
     }
 
     /// @notice Get the contract version
     /// @return The version string
     function version() external pure returns (string memory) {
-        return "v1.1.0";
+        return "v1.2.0";
     }
 
     /// @notice Override transferFrom to disable transfers (except minting)
