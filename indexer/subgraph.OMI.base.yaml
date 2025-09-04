@@ -1,0 +1,53 @@
+specVersion: 1.0.0
+indexerHints:
+  prune: auto
+schema:
+  file: ./OMI.graphql
+dataSources:
+  - kind: ethereum
+    name: OMIdentity
+    network: base
+    source:
+      address: "0xd62a1751f859da851ee3b0874b764395602338c6"
+      abi: OMIdentity
+      startBlock: 35065042
+    mapping:
+      kind: ethereum/events
+      apiVersion: 0.0.7
+      language: wasm/assemblyscript
+      entities:
+        - Approval
+        - ApprovalForAll
+        - BaseURIUpdated
+        - BatchMetadataUpdate
+        - Initialized
+        - MaxSupplyUpdated
+        - MetadataUpdate
+        - OwnershipTransferred
+        - TokenMinted
+        - Transfer
+      abis:
+        - name: OMIdentity
+          file: ./abis/OMIdentity.json
+      eventHandlers:
+        - event: Approval(indexed address,indexed address,indexed uint256)
+          handler: handleApproval
+        - event: ApprovalForAll(indexed address,indexed address,bool)
+          handler: handleApprovalForAll
+        - event: BaseURIUpdated(string)
+          handler: handleBaseURIUpdated
+        - event: BatchMetadataUpdate(uint256,uint256)
+          handler: handleBatchMetadataUpdate
+        - event: Initialized(uint64)
+          handler: handleInitialized
+        - event: MaxSupplyUpdated(uint256)
+          handler: handleMaxSupplyUpdated
+        - event: MetadataUpdate(uint256)
+          handler: handleMetadataUpdate
+        - event: OwnershipTransferred(indexed address,indexed address)
+          handler: handleOwnershipTransferred
+        - event: TokenMinted(indexed address,indexed uint256,string)
+          handler: handleTokenMinted
+        - event: Transfer(indexed address,indexed address,indexed uint256)
+          handler: handleTransfer
+      file: ./src/om-identity.ts

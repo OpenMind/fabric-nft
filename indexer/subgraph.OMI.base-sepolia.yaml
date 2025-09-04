@@ -2,7 +2,7 @@ specVersion: 1.0.0
 indexerHints:
   prune: auto
 schema:
-  file: ./schema.graphql
+  file: ./OMI.graphql
 dataSources:
   - kind: ethereum
     name: OMIdentity
