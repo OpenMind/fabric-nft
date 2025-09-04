@@ -3,10 +3,6 @@
   "version": "1.0.0",
   "description": "Lambda function for minting NFTs using Coinbase Smart Account",
   "main": "index.js",
-  "scripts": {
-    "test": "node index.js",
-    "start": "node index.js"
-  },
   "dependencies": {
     "viem": "^2.21.1"
   },

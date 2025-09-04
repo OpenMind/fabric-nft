@@ -109,7 +109,6 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
         _safeMint(to, tokenId);
         _setTokenURI(tokenId, Strings.toString(tokenId));
 
-        // Store machine data
         machineData[tokenId] = MachineData({
             machineType: machine_type,
             machineName: machine_name,
@@ -139,7 +138,6 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
             _safeMint(to[i], tokenId);
             _setTokenURI(tokenId, Strings.toString(tokenId));
 
-            // Store machine data
             machineData[tokenId] = MachineData({
                 machineType: machine_type[i],
                 machineName: machine_name[i],

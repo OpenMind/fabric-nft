@@ -23,11 +23,20 @@ provider:
           Resource: "*"
 
 functions:
-  mintNFT:
+  mintOMINFT:
     handler: index.handler
-    description: Mint NFT using Coinbase Smart Account
+    description: Mint Identity NFT using Coinbase Smart Account
     environment:
-      FUNCTION_NAME: mintNFT
+      FUNCTION_NAME: mintOMINFT
+      MINT_TYPE: OMI
+
+  mintOMMINFT:
+    handler: index.handler
+    description: Mint Machine NFT using Coinbase Smart Account
+    environment:
+      FUNCTION_NAME: mintOMMINFT
+      MINT_TYPE: OMMI
+
 
 package:
   patterns:
