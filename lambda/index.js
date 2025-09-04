@@ -186,7 +186,7 @@ exports.handler = async (event, context) => {
       const apiKeyId = body?.apiKeyId || event.apiKeyId;
 
       if (!recipientAddress || !machineType || !machineName || !apiKeyId) {
-        console.log(`Received incomplete parameters: ${recipientAddress}, ${machineType}, ${machineName}, ${apiKeyId}`);
+        console.log(`Received incomplete parameters - recipientAddress: ${recipientAddress ? "[REDACTED]" : "MISSING"}, machineType: ${machineType ? machineType : "MISSING"}, machineName: ${machineName ? machineName : "MISSING"}, apiKeyId: ${apiKeyId ? "[REDACTED]" : "MISSING"}`);
         return createResponse(400, "Missing required parameters: recipientAddress, machineType, machineName, apiKeyId", true);
       }
 
