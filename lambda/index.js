@@ -4,20 +4,33 @@ const { baseSepolia, base } = require("viem/chains");
 const { privateKeyToAccount } = require("viem/accounts");
 const { createBundlerClient } = require("viem/account-abstraction");
 
-const BASE_RPC_URL = "https://api.developer.coinbase.com/rpc/v1/base/bYkOpHtyq9c96MD41iF39u9KWcJbDzxs"
-const BASE_SEPOLIA_DEV_RPC_URL = "https://api.developer.coinbase.com/rpc/v1/base-sepolia/bYkOpHtyq9c96MD41iF39u9KWcJbDzxs"
+const BASE_RPC_URL =
+  "https://api.developer.coinbase.com/rpc/v1/base/bYkOpHtyq9c96MD41iF39u9KWcJbDzxs";
+const BASE_SEPOLIA_DEV_RPC_URL =
+  "https://api.developer.coinbase.com/rpc/v1/base-sepolia/bYkOpHtyq9c96MD41iF39u9KWcJbDzxs";
 
-const RPC_URL = process.env.STAGE === "prod" ? BASE_RPC_URL : BASE_SEPOLIA_DEV_RPC_URL;
+const RPC_URL =
+  process.env.STAGE === "prod" ? BASE_RPC_URL : BASE_SEPOLIA_DEV_RPC_URL;
 
 const PRIVATE_KEY = process.env.PRIVATE_KEY;
 
-const BASE_SEPOLIA_OMI_NFT_CONTRACT_ADDRESS = "0x7c0EE697fE0889f173F4c81382463982a82264A9";
-const BASE_OMI_NFT_CONTRACT_ADDRESS = "0xd62a1751f859da851ee3b0874b764395602338c6";
-const OMI_NFT_CONTRACT_ADDRESS = process.env.STAGE === "prod" ? BASE_OMI_NFT_CONTRACT_ADDRESS : BASE_SEPOLIA_OMI_NFT_CONTRACT_ADDRESS;
+const BASE_SEPOLIA_OMI_NFT_CONTRACT_ADDRESS =
+  "0x7c0EE697fE0889f173F4c81382463982a82264A9";
+const BASE_OMI_NFT_CONTRACT_ADDRESS =
+  "0xd62a1751f859da851ee3b0874b764395602338c6";
+const OMI_NFT_CONTRACT_ADDRESS =
+  process.env.STAGE === "prod"
+    ? BASE_OMI_NFT_CONTRACT_ADDRESS
+    : BASE_SEPOLIA_OMI_NFT_CONTRACT_ADDRESS;
 
-const BASE_SEPOLIA_OMMI_NFT_CONTRACT_ADDRESS = "0x62967f2dc453ddb56b7ec39f6e8e3acb3e12ef32";
-const BASE_OMMI_NFT_CONTRACT_ADDRESS = "0x4d571a868d30b89efc92350a864de5247506da32";
-const OMMI_NFT_CONTRACT_ADDRESS = process.env.STAGE === "prod" ? BASE_OMMI_NFT_CONTRACT_ADDRESS : BASE_SEPOLIA_OMMI_NFT_CONTRACT_ADDRESS;
+const BASE_SEPOLIA_OMMI_NFT_CONTRACT_ADDRESS =
+  "0x62967f2dc453ddb56b7ec39f6e8e3acb3e12ef32";
+const BASE_OMMI_NFT_CONTRACT_ADDRESS =
+  "0x4d571a868d30b89efc92350a864de5247506da32";
+const OMMI_NFT_CONTRACT_ADDRESS =
+  process.env.STAGE === "prod"
+    ? BASE_OMMI_NFT_CONTRACT_ADDRESS
+    : BASE_SEPOLIA_OMMI_NFT_CONTRACT_ADDRESS;
 
 const CHAIN = process.env.STAGE === "prod" ? base : baseSepolia;
 
@@ -36,7 +49,13 @@ const createResponse = (statusCode, data, isError = false) => {
   };
 };
 
-const mintNFT = async (mintType, recipientAddress, machine_type = null, machine_name = null, api_key_id = null) => {
+const mintNFT = async (
+  mintType,
+  recipientAddress,
+  machine_type = null,
+  machine_name = null,
+  api_key_id = null
+) => {
   const client = createPublicClient({
     chain: CHAIN,
     transport: http(RPC_URL),
@@ -52,9 +71,7 @@ const mintNFT = async (mintType, recipientAddress, machine_type = null, machine_
     {
       type: "function",
       name: "mint",
-      inputs: [
-        { name: "to", type: "address", internalType: "address" },
-      ],
+      inputs: [{ name: "to", type: "address", internalType: "address" }],
       outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
       stateMutability: "nonpayable",
     },
@@ -99,12 +116,34 @@ const mintNFT = async (mintType, recipientAddress, machine_type = null, machine_
         { name: "neededRole", type: "bytes32", internalType: "bytes32" },
       ],
     },
+    {
+      type: "error",
+      name: "AddressAlreadyHasNFT",
+      inputs: [{ name: "account", type: "address", internalType: "address" }],
+    },
+    { type: "error", name: "MaxSupplyExceeded", inputs: [] },
+    { type: "error", name: "NotInitializing", inputs: [] },
+    {
+      type: "error",
+      name: "TokenDoesNotExist",
+      inputs: [{ name: "tokenId", type: "uint256", internalType: "uint256" }],
+    },
+    { type: "error", name: "TransfersDisabled", inputs: [] },
+    {
+      type: "error",
+      name: "ApiKeyIdAlreadyUsed",
+      inputs: [{ name: "apiKeyId", type: "string", internalType: "string" }],
+    },
   ];
 
   const isOMI = mintType === "OMI";
   const abi = isOMI ? omiAbi : ommiAbi;
-  const contractAddress = isOMI ? OMI_NFT_CONTRACT_ADDRESS : OMMI_NFT_CONTRACT_ADDRESS;
-  const args = isOMI ? [recipientAddress] : [recipientAddress, machine_type, machine_name, api_key_id];
+  const contractAddress = isOMI
+    ? OMI_NFT_CONTRACT_ADDRESS
+    : OMMI_NFT_CONTRACT_ADDRESS;
+  const args = isOMI
+    ? [recipientAddress]
+    : [recipientAddress, machine_type, machine_name, api_key_id];
 
   console.log(`Minting ${mintType} NFT to ${recipientAddress}`);
 
@@ -159,11 +198,19 @@ exports.handler = async (event, context) => {
       typeof event.body === "string" ? JSON.parse(event.body) : event.body;
 
     if (!MINT_TYPE) {
-      return createResponse(500, "MINT_TYPE environment variable is not set", true);
+      return createResponse(
+        500,
+        "MINT_TYPE environment variable is not set",
+        true
+      );
     }
 
     if (MINT_TYPE !== "OMI" && MINT_TYPE !== "OMMI") {
-      return createResponse(500, "Invalid MINT_TYPE. Must be 'OMI' or 'OMMI'", true);
+      return createResponse(
+        500,
+        "Invalid MINT_TYPE. Must be 'OMI' or 'OMMI'",
+        true
+      );
     }
 
     let result;
@@ -172,7 +219,11 @@ exports.handler = async (event, context) => {
         body?.recipientAddress || body?.to || event.recipientAddress;
 
       if (!recipientAddress) {
-        return createResponse(400, "Missing required parameter: recipientAddress", true);
+        return createResponse(
+          400,
+          "Missing required parameter: recipientAddress",
+          true
+        );
       }
 
       result = await mintNFT(MINT_TYPE, recipientAddress);
@@ -186,11 +237,29 @@ exports.handler = async (event, context) => {
       const apiKeyId = body?.apiKeyId || event.apiKeyId;
 
       if (!recipientAddress || !machineType || !machineName || !apiKeyId) {
-        console.log(`Received incomplete parameters - recipientAddress: ${recipientAddress ? "[REDACTED]" : "MISSING"}, machineType: ${machineType ? machineType : "MISSING"}, machineName: ${machineName ? machineName : "MISSING"}, apiKeyId: ${apiKeyId ? "[REDACTED]" : "MISSING"}`);
-        return createResponse(400, "Missing required parameters: recipientAddress, machineType, machineName, apiKeyId", true);
+        console.log(
+          `Received incomplete parameters - recipientAddress: ${
+            recipientAddress ? "[REDACTED]" : "MISSING"
+          }, machineType: ${
+            machineType ? machineType : "MISSING"
+          }, machineName: ${machineName ? machineName : "MISSING"}, apiKeyId: ${
+            apiKeyId ? "[REDACTED]" : "MISSING"
+          }`
+        );
+        return createResponse(
+          400,
+          "Missing required parameters: recipientAddress, machineType, machineName, apiKeyId",
+          true
+        );
       }
 
-      result = await mintNFT(MINT_TYPE, recipientAddress, machineType, machineName, apiKeyId);
+      result = await mintNFT(
+        MINT_TYPE,
+        recipientAddress,
+        machineType,
+        machineName,
+        apiKeyId
+      );
     }
 
     console.log("✅ Transaction successfully sponsored!");
@@ -206,9 +275,13 @@ exports.handler = async (event, context) => {
   } catch (error) {
     console.error("Error minting NFT:", error);
 
-    return createResponse(500, {
-      error: "Failed to mint NFT",
-      details: error.message,
-    }, true);
+    return createResponse(
+      500,
+      {
+        error: "Failed to mint NFT",
+        details: error.message,
+      },
+      true
+    );
   }
 };
