@@ -8,7 +8,7 @@
 
 ### Base Mainnet
 - OM Identity Proxy: `0xd62a1751f859da851ee3b0874b764395602338c6`
-- OM Identity Implementation: `0x6f60c041cdabaaf10cb5e47e30944c09526ab56a`
+- OM Identity Implementation: `0xeDABd700d252C5F118F7345fCFa0A0301BafE33a`
 
 ## OM Machine Identity Contracts
 
@@ -18,4 +18,4 @@
 
 ### Base Mainnet
 - OM Machine Identity Proxy: `0x4d571a868d30b89efc92350a864de5247506da32`
-- OM Machine Identity Implementation: `0x24c4d0d30f267a3e0653fc31a30477a18dba024e`
+- OM Machine Identity Implementation: `0x5361C1602E7B5e1Ab6BA0a6405e7bEF1BB26a53f`
