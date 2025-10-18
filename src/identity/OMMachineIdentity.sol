@@ -13,7 +13,7 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     uint256 private _nextTokenId;
 
     /// @notice Maximum supply of tokens
-    uint256 public maxSupply;
+    uint256 private _deprecated_maxSupply;
 
     /// @notice Base URI for token metadata
     string private _baseTokenURI;
@@ -76,23 +76,18 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     /// @param name_ The name of the NFT collection
     /// @param symbol_ The symbol of the NFT collection
     /// @param baseTokenURI_ The base URI for token metadata
-    /// @param maxSupply_ The maximum supply of tokens
     /// @param owner_ The owner of the contract
     function initialize(
         string memory name_,
         string memory symbol_,
         string memory baseTokenURI_,
-        uint256 maxSupply_,
         address owner_
     ) external initializer {
         __ERC721_init(name_, symbol_);
         __ERC721URIStorage_init();
         __Ownable_init(owner_);
 
-        if (maxSupply_ == 0) revert MaxSupplyCannotBeZero();
-
         _baseTokenURI = baseTokenURI_;
-        maxSupply = maxSupply_;
         _nextTokenId = 1;
     }
 
@@ -104,10 +99,6 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     /// @return The token ID of the minted token
     function mint(address to, string memory machine_type, string memory machine_name, string memory api_key_id) external onlyOwner returns (uint256) {
         uint256 tokenId = _nextTokenId;
-
-        if (tokenId > maxSupply) {
-            revert MaxSupplyExceeded();
-        }
 
         if (apiKeyToTokenId[api_key_id] != 0) {
             revert ApiKeyIdAlreadyUsed(api_key_id);
@@ -139,10 +130,6 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
 
         for (uint256 i = 0; i < to.length; i++) {
             uint256 tokenId = _nextTokenId;
-
-            if (tokenId > maxSupply) {
-                revert MaxSupplyExceeded();
-            }
 
             if (apiKeyToTokenId[api_key_id[i]] != 0) {
                 revert ApiKeyIdAlreadyUsed(api_key_id[i]);
@@ -248,16 +235,6 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
         emit BaseURIUpdated(baseTokenURI_);
     }
 
-    /// @notice Update the maximum supply (can only increase)
-    /// @param newMaxSupply The new maximum supply
-    function setMaxSupply(uint256 newMaxSupply) external onlyOwner {
-        if (newMaxSupply == 0) revert MaxSupplyCannotBeZero();
-        if (newMaxSupply < maxSupply) revert MaxSupplyCannotBeDecreased();
-
-        maxSupply = newMaxSupply;
-        emit MaxSupplyUpdated(newMaxSupply);
-    }
-
     /// @notice Get the base URI
     /// @return The base URI
     function _baseURI() internal view override returns (string memory) {
@@ -298,7 +275,7 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     /// @notice Get the contract version
     /// @return The version string
     function version() external pure returns (string memory) {
-        return "v1.2.0";
+        return "v1.3.0";
     }
 
     /// @notice Override transferFrom to disable transfers (except minting)

@@ -58,7 +58,7 @@ contract Deploy is Script {
         omIdentityProxy.upgradeTo(address(omIdentity));
 
         OMIdentity omIdentityProxyContract = OMIdentity(address(omIdentityProxy));
-        omIdentityProxyContract.initialize("OpenMind Identity", "OMI", "https://api.openmind.org/metadata/human-operator/", 50000, msg.sender);
+        omIdentityProxyContract.initialize("OpenMind Identity", "OMI", "https://api.openmind.org/metadata/human-operator/", msg.sender);
 
         console.log("Set implementation");
     }

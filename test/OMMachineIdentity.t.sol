@@ -39,24 +39,18 @@ contract OMMachineIdentityTest is Test {
             "OpenMind Machine Identity",
             "OMMI",
             "https://api.openmind.org/metadata/machine/",
-            100,
             owner
         );
     }
 
     /// @dev Test that the version is set correctly.
     function testVersion() public view {
-        assertEq(omMachineIdentity.version(), "v1.2.0");
+        assertEq(omMachineIdentity.version(), "v1.3.0");
     }
 
     /// @dev Test that the owner is set correctly.
     function testOwner() public view {
         assertEq(omMachineIdentity.owner(), owner);
-    }
-
-    /// @dev Test that the max supply is set correctly.
-    function testMaxSupply() public view {
-        assertEq(omMachineIdentity.maxSupply(), 100);
     }
 
     /// @dev Test that the owner can mint a token with machine data.
@@ -82,22 +76,6 @@ contract OMMachineIdentityTest is Test {
         assertEq(tokenId, 1);
         assertEq(omMachineIdentity.ownerOf(tokenId), addr1);
         assertEq(omMachineIdentity.tokenURI(1), "https://api.openmind.org/metadata/machine/1");
-    }
-
-    /// @dev Test that minting beyond max supply reverts.
-    function testMintBeyondMaxSupplyReverts() public {
-        vm.startPrank(owner);
-
-        // Mint to 100 different addresses to reach max supply
-        for (uint256 i = 1; i <= 100; i++) {
-            address recipient = address(uint160(i + 1000)); // Generate unique addresses
-            omMachineIdentity.mint(recipient, MACHINE_TYPE_1, string(abi.encodePacked("machine_", i)), string(abi.encodePacked("api_key_", i)));
-        }
-
-        // Try to mint one more, should revert
-        vm.expectRevert(OMMachineIdentity.MaxSupplyExceeded.selector);
-        omMachineIdentity.mint(address(0x2000), MACHINE_TYPE_1, "overflow_machine", "api_key_overflow");
-        vm.stopPrank();
     }
 
     /// @dev Test that non-owner cannot mint a token.
@@ -306,27 +284,6 @@ contract OMMachineIdentityTest is Test {
         assertEq(omMachineIdentity.tokenURI(tokenId), "https://newapi.openmind.org/metadata/machines/1");
     }
 
-    /// @dev Test setMaxSupply functionality.
-    function testSetMaxSupply() public {
-        vm.prank(owner);
-        omMachineIdentity.setMaxSupply(200);
-        assertEq(omMachineIdentity.maxSupply(), 200);
-    }
-
-    /// @dev Test that max supply cannot be decreased.
-    function testCannotDecreaseMaxSupply() public {
-        vm.prank(owner);
-        vm.expectRevert(OMMachineIdentity.MaxSupplyCannotBeDecreased.selector);
-        omMachineIdentity.setMaxSupply(50);
-    }
-
-    /// @dev Test that max supply cannot be set to zero.
-    function testCannotSetMaxSupplyToZero() public {
-        vm.prank(owner);
-        vm.expectRevert(OMMachineIdentity.MaxSupplyCannotBeZero.selector);
-        omMachineIdentity.setMaxSupply(0);
-    }
-
     /// @dev Test that non-owner cannot update machine data.
     function testNonOwnerCannotUpdateMachineData() public {
         vm.prank(owner);
@@ -362,13 +319,6 @@ contract OMMachineIdentityTest is Test {
         vm.prank(addr1);
         vm.expectRevert();
         omMachineIdentity.setBaseURI("https://malicious.com/");
-    }
-
-    /// @dev Test that non-owner cannot set max supply.
-    function testNonOwnerCannotSetMaxSupply() public {
-        vm.prank(addr1);
-        vm.expectRevert();
-        omMachineIdentity.setMaxSupply(1000);
     }
 
     /// @dev Test events are emitted correctly for minting.
@@ -523,7 +473,7 @@ contract OMMachineIdentityTest is Test {
     function testUpdateMachineDataWithExistingApiKey() public {
         vm.startPrank(owner);
         uint256 tokenId1 = omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
-        uint256 tokenId2 = omMachineIdentity.mint(addr2, MACHINE_TYPE_2, MACHINE_NAME_2, API_KEY_2);
+        omMachineIdentity.mint(addr2, MACHINE_TYPE_2, MACHINE_NAME_2, API_KEY_2);
 
         // Try to update tokenId1 with API_KEY_2 (already used by tokenId2)
         vm.expectRevert(abi.encodeWithSelector(OMMachineIdentity.ApiKeyIdAlreadyUsed.selector, API_KEY_2));

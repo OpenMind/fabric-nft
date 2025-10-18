@@ -29,24 +29,18 @@ contract OMIdentityTest is Test {
             "OpenMind Identity",
             "OMI",
             "https://api.openmind.org/metadata/human-operator/",
-            10,
             owner
         );
     }
 
     /// @dev Test that the version is set correctly.
     function testVersion() public view {
-        assertEq(omIdentity.version(), "v1.0.0");
+        assertEq(omIdentity.version(), "v1.1.0");
     }
 
     /// @dev Test that the owner is set correctly.
     function testOwner() public view {
         assertEq(omIdentity.owner(), owner);
-    }
-
-    /// @dev Test that the max supply is set correctly.
-    function testMaxSupply() public view {
-        assertEq(omIdentity.maxSupply(), 10);
     }
 
     /// @dev Test that the owner can mint a token.
@@ -65,22 +59,6 @@ contract OMIdentityTest is Test {
         assertEq(tokenId, 1);
         assertEq(omIdentity.ownerOf(tokenId), addr1);
         assertEq(omIdentity.tokenURI(1), "https://api.openmind.org/metadata/human-operator/1");
-    }
-
-    /// @dev Test that minting beyond max supply reverts.
-    function testMintBeyondMaxSupplyReverts() public {
-        vm.startPrank(owner);
-
-        // Mint to 10 different addresses to reach max supply
-        for (uint256 i = 1; i <= 10; i++) {
-            address recipient = address(uint160(i + 1000)); // Generate unique addresses
-            omIdentity.mint(recipient);
-        }
-
-        // Try to mint one more, should revert
-        vm.expectRevert(OMIdentity.MaxSupplyExceeded.selector);
-        omIdentity.mint(address(0x2000));
-        vm.stopPrank();
     }
 
     /// @dev Test that non-owner cannot mint a token.
@@ -200,26 +178,5 @@ contract OMIdentityTest is Test {
         vm.prank(owner);
         uint256 tokenId = omIdentity.mint(addr1);
         assertEq(omIdentity.tokenURI(tokenId), "https://newapi.openmind.org/metadata/1");
-    }
-
-    /// @dev Test setMaxSupply functionality.
-    function testSetMaxSupply() public {
-        vm.prank(owner);
-        omIdentity.setMaxSupply(20);
-        assertEq(omIdentity.maxSupply(), 20);
-    }
-
-    /// @dev Test that max supply cannot be decreased.
-    function testCannotDecreaseMaxSupply() public {
-        vm.prank(owner);
-        vm.expectRevert(OMIdentity.MaxSupplyCannotBeDecreased.selector);
-        omIdentity.setMaxSupply(5);
-    }
-
-    /// @dev Test that max supply cannot be set to zero.
-    function testCannotSetMaxSupplyToZero() public {
-        vm.prank(owner);
-        vm.expectRevert(OMIdentity.MaxSupplyCannotBeZero.selector);
-        omIdentity.setMaxSupply(0);
     }
 }
