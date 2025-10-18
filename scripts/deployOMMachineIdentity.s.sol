@@ -58,7 +58,7 @@ contract Deploy is Script {
         omMachineIdentityProxy.upgradeTo(address(omMachineIdentity));
 
         OMMachineIdentity omMachineIdentityProxyContract = OMMachineIdentity(address(omMachineIdentityProxy));
-        omMachineIdentityProxyContract.initialize("OpenMind Machine Identity", "OMMI", "https://api.openmind.org/metadata/machine/", 50000, msg.sender);
+        omMachineIdentityProxyContract.initialize("OpenMind Machine Identity", "OMMI", "https://api.openmind.org/metadata/machine/", msg.sender);
 
         console.log("Set implementation");
     }

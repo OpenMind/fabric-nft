@@ -13,7 +13,7 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     uint256 private _nextTokenId;
 
     /// @notice Maximum supply of tokens
-    uint256 public maxSupply;
+    uint256 private _deprecated_maxSupply;
 
     /// @notice Base URI for token metadata
     string private _baseTokenURI;
@@ -24,12 +24,8 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     /// @notice Events
     event TokenMinted(address indexed to, uint256 indexed tokenId, string tokenURI);
     event BaseURIUpdated(string newBaseURI);
-    event MaxSupplyUpdated(uint256 newMaxSupply);
 
     /// @notice Custom errors
-    error MaxSupplyExceeded();
-    error MaxSupplyCannotBeZero();
-    error MaxSupplyCannotBeDecreased();
     error TransfersDisabled();
     error AddressAlreadyHasNFT(address account);
 
@@ -43,23 +39,18 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     /// @param name_ The name of the NFT collection
     /// @param symbol_ The symbol of the NFT collection
     /// @param baseTokenURI_ The base URI for token metadata
-    /// @param maxSupply_ The maximum supply of tokens
     /// @param owner_ The owner of the contract
     function initialize(
         string memory name_,
         string memory symbol_,
         string memory baseTokenURI_,
-        uint256 maxSupply_,
         address owner_
     ) external initializer {
         __ERC721_init(name_, symbol_);
         __ERC721URIStorage_init();
         __Ownable_init(owner_);
 
-        if (maxSupply_ == 0) revert MaxSupplyCannotBeZero();
-
         _baseTokenURI = baseTokenURI_;
-        maxSupply = maxSupply_;
         _nextTokenId = 1;
     }
 
@@ -72,10 +63,6 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
         }
 
         uint256 tokenId = _nextTokenId;
-
-        if (tokenId > maxSupply) {
-            revert MaxSupplyExceeded();
-        }
 
         _nextTokenId++;
         _hasNFT[to] = true;
@@ -95,10 +82,6 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
             }
 
             uint256 tokenId = _nextTokenId;
-
-            if (tokenId > maxSupply) {
-                revert MaxSupplyExceeded();
-            }
 
             _nextTokenId++;
             _hasNFT[to[i]] = true;
@@ -120,16 +103,6 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     function setBaseURI(string memory baseTokenURI_) external onlyOwner {
         _baseTokenURI = baseTokenURI_;
         emit BaseURIUpdated(baseTokenURI_);
-    }
-
-    /// @notice Update the maximum supply (can only increase)
-    /// @param newMaxSupply The new maximum supply
-    function setMaxSupply(uint256 newMaxSupply) external onlyOwner {
-        if (newMaxSupply == 0) revert MaxSupplyCannotBeZero();
-        if (newMaxSupply < maxSupply) revert MaxSupplyCannotBeDecreased();
-
-        maxSupply = newMaxSupply;
-        emit MaxSupplyUpdated(newMaxSupply);
     }
 
     /// @notice Get the base URI
@@ -169,7 +142,7 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     /// @notice Get the contract version
     /// @return The version string
     function version() external pure returns (string memory) {
-        return "v1.0.0";
+        return "v1.1.0";
     }
 
     /// @notice Check if an address already has an NFT
