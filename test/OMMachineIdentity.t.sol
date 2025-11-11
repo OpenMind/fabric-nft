@@ -543,6 +543,272 @@ contract OMMachineIdentityTest is Test {
         vm.stopPrank();
     }
 
+    /// @dev Test batch mint gas optimization: token IDs should be consecutive.
+    function testBatchMintTokenIdSequence() public {
+        address[] memory recipients = new address[](5);
+        recipients[0] = addr1;
+        recipients[1] = addr2;
+        recipients[2] = addr3;
+        recipients[3] = address(0x111);
+        recipients[4] = address(0x222);
+
+        string[] memory machineTypes = new string[](5);
+        machineTypes[0] = MACHINE_TYPE_1;
+        machineTypes[1] = MACHINE_TYPE_2;
+        machineTypes[2] = MACHINE_TYPE_3;
+        machineTypes[3] = "TYPE_4";
+        machineTypes[4] = "TYPE_5";
+
+        string[] memory machineNames = new string[](5);
+        machineNames[0] = MACHINE_NAME_1;
+        machineNames[1] = MACHINE_NAME_2;
+        machineNames[2] = MACHINE_NAME_3;
+        machineNames[3] = "machine-04";
+        machineNames[4] = "machine-05";
+
+        string[] memory apiKeys = new string[](5);
+        apiKeys[0] = API_KEY_1;
+        apiKeys[1] = API_KEY_2;
+        apiKeys[2] = API_KEY_3;
+        apiKeys[3] = "api_key_004";
+        apiKeys[4] = "api_key_005";
+
+        vm.prank(owner);
+        omMachineIdentity.batchMint(recipients, machineTypes, machineNames, apiKeys);
+
+        // Check that token IDs are consecutive (1, 2, 3, 4, 5)
+        assertEq(omMachineIdentity.ownerOf(1), addr1);
+        assertEq(omMachineIdentity.ownerOf(2), addr2);
+        assertEq(omMachineIdentity.ownerOf(3), addr3);
+        assertEq(omMachineIdentity.ownerOf(4), address(0x111));
+        assertEq(omMachineIdentity.ownerOf(5), address(0x222));
+
+        // Total supply should be 5
+        assertEq(omMachineIdentity.totalSupply(), 5);
+
+        // Check machine data for each token
+        for (uint256 i = 1; i <= 5; i++) {
+            OMMachineIdentity.MachineData memory data = omMachineIdentity.getMachineData(i);
+            assertEq(data.machineType, machineTypes[i - 1]);
+            assertEq(data.machineName, machineNames[i - 1]);
+            assertEq(data.apiKeyId, apiKeys[i - 1]);
+            assertTrue(omMachineIdentity.isApiKeyIdUsed(apiKeys[i - 1]));
+            assertEq(omMachineIdentity.getTokenIdByApiKey(apiKeys[i - 1]), i);
+        }
+    }
+
+    /// @dev Test batch mint after individual mint maintains correct token ID sequence.
+    function testBatchMintAfterIndividualMint() public {
+        // First mint individual token
+        vm.prank(owner);
+        uint256 firstTokenId = omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
+        assertEq(firstTokenId, 1);
+        assertEq(omMachineIdentity.totalSupply(), 1);
+
+        // Then batch mint
+        address[] memory recipients = new address[](3);
+        recipients[0] = addr2;
+        recipients[1] = addr3;
+        recipients[2] = address(0x111);
+
+        string[] memory machineTypes = new string[](3);
+        machineTypes[0] = MACHINE_TYPE_2;
+        machineTypes[1] = MACHINE_TYPE_3;
+        machineTypes[2] = "TYPE_4";
+
+        string[] memory machineNames = new string[](3);
+        machineNames[0] = MACHINE_NAME_2;
+        machineNames[1] = MACHINE_NAME_3;
+        machineNames[2] = "machine-04";
+
+        string[] memory apiKeys = new string[](3);
+        apiKeys[0] = API_KEY_2;
+        apiKeys[1] = API_KEY_3;
+        apiKeys[2] = "api_key_004";
+
+        vm.prank(owner);
+        omMachineIdentity.batchMint(recipients, machineTypes, machineNames, apiKeys);
+
+        // Check that token IDs continue from where individual mint left off
+        assertEq(omMachineIdentity.ownerOf(1), addr1);
+        assertEq(omMachineIdentity.ownerOf(2), addr2);
+        assertEq(omMachineIdentity.ownerOf(3), addr3);
+        assertEq(omMachineIdentity.ownerOf(4), address(0x111));
+
+        // Total supply should be 4
+        assertEq(omMachineIdentity.totalSupply(), 4);
+
+        // Verify machine data for all tokens
+        OMMachineIdentity.MachineData memory data1 = omMachineIdentity.getMachineData(1);
+        assertEq(data1.apiKeyId, API_KEY_1);
+
+        OMMachineIdentity.MachineData memory data2 = omMachineIdentity.getMachineData(2);
+        assertEq(data2.apiKeyId, API_KEY_2);
+
+        OMMachineIdentity.MachineData memory data3 = omMachineIdentity.getMachineData(3);
+        assertEq(data3.apiKeyId, API_KEY_3);
+
+        OMMachineIdentity.MachineData memory data4 = omMachineIdentity.getMachineData(4);
+        assertEq(data4.apiKeyId, "api_key_004");
+    }
+
+    /// @dev Test that batch mint with empty array works correctly.
+    function testBatchMintEmptyArray() public {
+        address[] memory recipients = new address[](0);
+        string[] memory machineTypes = new string[](0);
+        string[] memory machineNames = new string[](0);
+        string[] memory apiKeys = new string[](0);
+
+        vm.prank(owner);
+        omMachineIdentity.batchMint(recipients, machineTypes, machineNames, apiKeys);
+
+        // No tokens should be minted
+        assertEq(omMachineIdentity.totalSupply(), 0);
+    }
+
+    /// @dev Test multiple batch mints maintain correct token ID sequence.
+    function testMultipleBatchMints() public {
+        // First batch mint
+        address[] memory firstBatch = new address[](2);
+        firstBatch[0] = addr1;
+        firstBatch[1] = addr2;
+
+        string[] memory firstMachineTypes = new string[](2);
+        firstMachineTypes[0] = MACHINE_TYPE_1;
+        firstMachineTypes[1] = MACHINE_TYPE_2;
+
+        string[] memory firstMachineNames = new string[](2);
+        firstMachineNames[0] = MACHINE_NAME_1;
+        firstMachineNames[1] = MACHINE_NAME_2;
+
+        string[] memory firstApiKeys = new string[](2);
+        firstApiKeys[0] = API_KEY_1;
+        firstApiKeys[1] = API_KEY_2;
+
+        vm.prank(owner);
+        omMachineIdentity.batchMint(firstBatch, firstMachineTypes, firstMachineNames, firstApiKeys);
+
+        assertEq(omMachineIdentity.totalSupply(), 2);
+        assertEq(omMachineIdentity.ownerOf(1), addr1);
+        assertEq(omMachineIdentity.ownerOf(2), addr2);
+
+        // Second batch mint
+        address[] memory secondBatch = new address[](3);
+        secondBatch[0] = addr3;
+        secondBatch[1] = address(0x111);
+        secondBatch[2] = address(0x222);
+
+        string[] memory secondMachineTypes = new string[](3);
+        secondMachineTypes[0] = MACHINE_TYPE_3;
+        secondMachineTypes[1] = "TYPE_4";
+        secondMachineTypes[2] = "TYPE_5";
+
+        string[] memory secondMachineNames = new string[](3);
+        secondMachineNames[0] = MACHINE_NAME_3;
+        secondMachineNames[1] = "machine-04";
+        secondMachineNames[2] = "machine-05";
+
+        string[] memory secondApiKeys = new string[](3);
+        secondApiKeys[0] = API_KEY_3;
+        secondApiKeys[1] = "api_key_004";
+        secondApiKeys[2] = "api_key_005";
+
+        vm.prank(owner);
+        omMachineIdentity.batchMint(secondBatch, secondMachineTypes, secondMachineNames, secondApiKeys);
+
+        assertEq(omMachineIdentity.totalSupply(), 5);
+        assertEq(omMachineIdentity.ownerOf(3), addr3);
+        assertEq(omMachineIdentity.ownerOf(4), address(0x111));
+        assertEq(omMachineIdentity.ownerOf(5), address(0x222));
+
+        // Verify machine data for all tokens
+        for (uint256 i = 1; i <= 5; i++) {
+            OMMachineIdentity.MachineData memory data = omMachineIdentity.getMachineData(i);
+            assertTrue(bytes(data.apiKeyId).length > 0);
+            assertTrue(omMachineIdentity.isApiKeyIdUsed(data.apiKeyId));
+            assertEq(omMachineIdentity.getTokenIdByApiKey(data.apiKeyId), i);
+        }
+    }
+
+    /// @dev Test batch mint state consistency after failure due to duplicate API key.
+    function testBatchMintFailureStateConsistency() public {
+        // Create arrays with duplicate API key in the middle
+        address[] memory recipients = new address[](3);
+        recipients[0] = addr1;
+        recipients[1] = addr2;
+        recipients[2] = addr3;
+
+        string[] memory machineTypes = new string[](3);
+        machineTypes[0] = MACHINE_TYPE_1;
+        machineTypes[1] = MACHINE_TYPE_2;
+        machineTypes[2] = MACHINE_TYPE_3;
+
+        string[] memory machineNames = new string[](3);
+        machineNames[0] = MACHINE_NAME_1;
+        machineNames[1] = MACHINE_NAME_2;
+        machineNames[2] = MACHINE_NAME_3;
+
+        string[] memory apiKeys = new string[](3);
+        apiKeys[0] = API_KEY_1;
+        apiKeys[1] = API_KEY_1; // Duplicate API key - will cause failure
+        apiKeys[2] = API_KEY_3;
+
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(OMMachineIdentity.ApiKeyIdAlreadyUsed.selector, API_KEY_1));
+        omMachineIdentity.batchMint(recipients, machineTypes, machineNames, apiKeys);
+
+        // State should be unchanged after failed batch mint
+        assertEq(omMachineIdentity.totalSupply(), 0);
+        assertFalse(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
+        assertFalse(omMachineIdentity.isApiKeyIdUsed(API_KEY_3));
+
+        // No tokens should exist
+        vm.expectRevert();
+        omMachineIdentity.ownerOf(1);
+    }
+
+    /// @dev Test batch mint state consistency after failure due to existing API key.
+    function testBatchMintFailureWithExistingApiKey() public {
+        // First mint a token with API_KEY_1
+        vm.prank(owner);
+        omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
+        assertEq(omMachineIdentity.totalSupply(), 1);
+
+        // Try to batch mint with API_KEY_1 again
+        address[] memory recipients = new address[](2);
+        recipients[0] = addr2;
+        recipients[1] = addr3;
+
+        string[] memory machineTypes = new string[](2);
+        machineTypes[0] = MACHINE_TYPE_2;
+        machineTypes[1] = MACHINE_TYPE_3;
+
+        string[] memory machineNames = new string[](2);
+        machineNames[0] = MACHINE_NAME_2;
+        machineNames[1] = MACHINE_NAME_3;
+
+        string[] memory apiKeys = new string[](2);
+        apiKeys[0] = API_KEY_1; // Already used - will cause failure
+        apiKeys[1] = API_KEY_2;
+
+        vm.prank(owner);
+        vm.expectRevert(abi.encodeWithSelector(OMMachineIdentity.ApiKeyIdAlreadyUsed.selector, API_KEY_1));
+        omMachineIdentity.batchMint(recipients, machineTypes, machineNames, apiKeys);
+
+        // State should be unchanged after failed batch mint
+        assertEq(omMachineIdentity.totalSupply(), 1);
+        assertTrue(omMachineIdentity.isApiKeyIdUsed(API_KEY_1));
+        assertFalse(omMachineIdentity.isApiKeyIdUsed(API_KEY_2));
+        assertEq(omMachineIdentity.getTokenIdByApiKey(API_KEY_1), 1);
+
+        // Only token 1 should exist
+        assertEq(omMachineIdentity.ownerOf(1), addr1);
+
+        // Token 2 should not exist
+        vm.expectRevert();
+        omMachineIdentity.ownerOf(2);
+    }
+
     /// @dev Test string length validation - machine_type too long
     function testStringLengthValidationMachineTypeTooLong() public {
         vm.prank(owner);

@@ -76,20 +76,23 @@ contract OMIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUp
     /// @notice Batch mint tokens
     /// @param to The addresses to mint tokens to
     function batchMint(address[] calldata to) external onlyOwner {
+        uint256 startId = _nextTokenId;
+
         for (uint256 i = 0; i < to.length; i++) {
             if (_hasNFT[to[i]]) {
                 revert AddressAlreadyHasNFT(to[i]);
             }
 
-            uint256 tokenId = _nextTokenId;
+            uint256 tokenId = startId + i;
 
-            _nextTokenId++;
             _hasNFT[to[i]] = true;
             _safeMint(to[i], tokenId);
             _setTokenURI(tokenId, Strings.toString(tokenId));
 
             emit TokenMinted(to[i], tokenId, Strings.toString(tokenId));
         }
+
+        _nextTokenId = startId + to.length;
     }
 
     /// @notice Get the total number of tokens minted
