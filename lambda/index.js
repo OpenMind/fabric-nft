@@ -36,6 +36,10 @@ const CHAIN = process.env.STAGE === "prod" ? base : baseSepolia;
 
 const MINT_TYPE = process.env.MINT_TYPE;
 
+const MAX_MACHINE_TYPE_LENGTH = 64;
+const MAX_MACHINE_NAME_LENGTH = 64;
+const MAX_API_KEY_ID_LENGTH = 128;
+
 const createResponse = (statusCode, data, isError = false) => {
   return {
     statusCode,
@@ -47,6 +51,18 @@ const createResponse = (statusCode, data, isError = false) => {
     },
     body: JSON.stringify(isError ? { error: data } : data),
   };
+};
+
+const validateStringLengths = (machineType, machineName, apiKeyId) => {
+  if (machineType && machineType.length > MAX_MACHINE_TYPE_LENGTH) {
+    throw new Error(`machine_type exceeds maximum length of ${MAX_MACHINE_TYPE_LENGTH} characters`);
+  }
+  if (machineName && machineName.length > MAX_MACHINE_NAME_LENGTH) {
+    throw new Error(`machine_name exceeds maximum length of ${MAX_MACHINE_NAME_LENGTH} characters`);
+  }
+  if (apiKeyId && apiKeyId.length > MAX_API_KEY_ID_LENGTH) {
+    throw new Error(`api_key_id exceeds maximum length of ${MAX_API_KEY_ID_LENGTH} characters`);
+  }
 };
 
 const mintNFT = async (
@@ -133,6 +149,14 @@ const mintNFT = async (
       type: "error",
       name: "ApiKeyIdAlreadyUsed",
       inputs: [{ name: "apiKeyId", type: "string", internalType: "string" }],
+    },
+    {
+      type: "error",
+      name: "StringTooLong",
+      inputs: [
+        { name: "fieldName", type: "string", internalType: "string" },
+        { name: "maxLength", type: "uint256", internalType: "uint256" }
+      ],
     },
   ];
 
@@ -251,6 +275,13 @@ exports.handler = async (event, context) => {
           "Missing required parameters: recipientAddress, machineType, machineName, apiKeyId",
           true
         );
+      }
+
+      try {
+        validateStringLengths(machineType, machineName, apiKeyId);
+      } catch (error) {
+        console.log(`String length validation failed: ${error.message}`);
+        return createResponse(400, error.message, true);
       }
 
       result = await mintNFT(
