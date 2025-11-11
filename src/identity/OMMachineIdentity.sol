@@ -9,6 +9,11 @@ import "@openzeppelin/contracts/utils/Strings.sol";
 /// @title OMMachineIdentity NFT Contract
 /// @notice A standard NFT contract for OpenMind Identity tokens
 contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, OwnableUpgradeable {
+    /// @notice Maximum allowed string lengths
+    uint256 public constant MAX_MACHINE_TYPE_LENGTH = 64;
+    uint256 public constant MAX_MACHINE_NAME_LENGTH = 64;
+    uint256 public constant MAX_API_KEY_ID_LENGTH = 128;
+
     /// @notice Current token ID counter
     uint256 private _nextTokenId;
 
@@ -65,11 +70,47 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     error AddressAlreadyHasNFT(address account);
     error TokenDoesNotExist(uint256 tokenId);
     error ApiKeyIdAlreadyUsed(string apiKeyId);
+    error StringTooLong(string fieldName, uint256 maxLength);
 
     /// @notice Constructor - disabled for upgradeable contracts
     /// @custom:oz-upgrades-unsafe-allow constructor
     constructor() {
         _disableInitializers();
+    }
+
+    /// @notice Validate string lengths to prevent DoS attacks
+    /// @param machine_type The machine type string
+    /// @param machine_name The machine name string
+    /// @param api_key_id The API key ID string
+    function _validateStringLengths(
+        string memory machine_type,
+        string memory machine_name,
+        string memory api_key_id
+    ) private pure {
+        if (bytes(machine_type).length > MAX_MACHINE_TYPE_LENGTH) {
+            revert StringTooLong("machine_type", MAX_MACHINE_TYPE_LENGTH);
+        }
+        if (bytes(machine_name).length > MAX_MACHINE_NAME_LENGTH) {
+            revert StringTooLong("machine_name", MAX_MACHINE_NAME_LENGTH);
+        }
+        if (bytes(api_key_id).length > MAX_API_KEY_ID_LENGTH) {
+            revert StringTooLong("api_key_id", MAX_API_KEY_ID_LENGTH);
+        }
+    }
+
+    /// @notice Validate string lengths for updateMachineData (excludes machine_name)
+    /// @param machine_type The machine type string
+    /// @param api_key_id The API key ID string
+    function _validateUpdateStringLengths(
+        string memory machine_type,
+        string memory api_key_id
+    ) private pure {
+        if (bytes(machine_type).length > MAX_MACHINE_TYPE_LENGTH) {
+            revert StringTooLong("machine_type", MAX_MACHINE_TYPE_LENGTH);
+        }
+        if (bytes(api_key_id).length > MAX_API_KEY_ID_LENGTH) {
+            revert StringTooLong("api_key_id", MAX_API_KEY_ID_LENGTH);
+        }
     }
 
     /// @notice Initialize function for proxy deployment
@@ -98,6 +139,8 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     /// @param api_key_id The API key ID associated with the machine
     /// @return The token ID of the minted token
     function mint(address to, string memory machine_type, string memory machine_name, string memory api_key_id) external onlyOwner returns (uint256) {
+        _validateStringLengths(machine_type, machine_name, api_key_id);
+
         uint256 tokenId = _nextTokenId;
 
         if (apiKeyToTokenId[api_key_id] != 0) {
@@ -131,6 +174,8 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
         uint256 startId = _nextTokenId;
 
         for (uint256 i = 0; i < to.length; i++) {
+            _validateStringLengths(machine_type[i], machine_name[i], api_key_id[i]);
+            
             uint256 tokenId = startId + i;
 
             if (apiKeyToTokenId[api_key_id[i]] != 0) {
@@ -165,6 +210,8 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
         string memory api_key_id
     ) external onlyOwner {
         if (_ownerOf(tokenId) == address(0)) revert TokenDoesNotExist(tokenId);
+
+        _validateUpdateStringLengths(machine_type, api_key_id);
 
         string memory currentApiKeyId = machineData[tokenId].apiKeyId;
         if (keccak256(bytes(currentApiKeyId)) != keccak256(bytes(api_key_id))) {
