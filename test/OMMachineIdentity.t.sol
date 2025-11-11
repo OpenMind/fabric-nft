@@ -807,7 +807,8 @@ contract OMMachineIdentityTest is Test {
         // Token 2 should not exist
         vm.expectRevert();
         omMachineIdentity.ownerOf(2);
-   
+    }
+
     /// @dev Test string length validation - machine_type too long
     function testStringLengthValidationMachineTypeTooLong() public {
         vm.prank(owner);
