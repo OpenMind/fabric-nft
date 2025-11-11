@@ -128,14 +128,15 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
     function batchMint(address[] calldata to, string[] calldata machine_type, string[] memory machine_name, string[] calldata api_key_id) external onlyOwner {
         require(to.length == machine_type.length && to.length == api_key_id.length && machine_name.length == api_key_id.length, "Input array lengths must match");
 
+        uint256 startId = _nextTokenId;
+
         for (uint256 i = 0; i < to.length; i++) {
-            uint256 tokenId = _nextTokenId;
+            uint256 tokenId = startId + i;
 
             if (apiKeyToTokenId[api_key_id[i]] != 0) {
                 revert ApiKeyIdAlreadyUsed(api_key_id[i]);
             }
 
-            _nextTokenId++;
             _safeMint(to[i], tokenId);
             _setTokenURI(tokenId, Strings.toString(tokenId));
 
@@ -150,6 +151,8 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
 
             emit TokenMinted(to[i], tokenId, Strings.toString(tokenId), machine_type[i], machine_name[i], api_key_id[i]);
         }
+
+        _nextTokenId = startId + to.length;
     }
 
     /// @notice Update machine data for a token
