@@ -542,4 +542,128 @@ contract OMMachineIdentityTest is Test {
 
         vm.stopPrank();
     }
+
+    /// @dev Test string length validation - machine_type too long
+    function testStringLengthValidationMachineTypeTooLong() public {
+        vm.prank(owner);
+
+        // Create a string that exceeds MAX_MACHINE_TYPE_LENGTH (64)
+        string memory longMachineType = "ThisIsAReallyLongMachineTypeStringThatExceedsTheMaximumAllowedLength";
+
+        vm.expectRevert(abi.encodeWithSelector(
+            OMMachineIdentity.StringTooLong.selector,
+            "machine_type",
+            64
+        ));
+        omMachineIdentity.mint(addr1, longMachineType, MACHINE_NAME_1, API_KEY_1);
+    }
+
+    /// @dev Test string length validation - machine_name too long
+    function testStringLengthValidationMachineNameTooLong() public {
+        vm.prank(owner);
+
+        // Create a string that exceeds MAX_MACHINE_NAME_LENGTH (64)
+        string memory longMachineName = "this-is-a-really-long-machine-name-that-exceeds-the-maximum-allowed-length";
+
+        vm.expectRevert(abi.encodeWithSelector(
+            OMMachineIdentity.StringTooLong.selector,
+            "machine_name",
+            64
+        ));
+        omMachineIdentity.mint(addr1, MACHINE_TYPE_1, longMachineName, API_KEY_1);
+    }
+
+    /// @dev Test string length validation - api_key_id too long
+    function testStringLengthValidationApiKeyTooLong() public {
+        vm.prank(owner);
+
+        // Create a string that exceeds MAX_API_KEY_ID_LENGTH (128)
+        string memory longApiKey = "api_key_ThisIsAReallyLongApiKeyStringThatExceedsTheMaximumAllowedLengthof128CharactersAndShouldCauseTheTransactionToRevertWithStringTooLongError";
+
+        vm.expectRevert(abi.encodeWithSelector(
+            OMMachineIdentity.StringTooLong.selector,
+            "api_key_id",
+            128
+        ));
+        omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, longApiKey);
+    }
+
+    /// @dev Test string length validation - valid max length strings should succeed
+    function testStringLengthValidationMaxLengthStringsSucceed() public {
+        vm.prank(owner);
+
+        // Create strings exactly at max length
+        string memory maxMachineType = "1234567890123456789012345678901234567890123456789012345678901234"; // 64 chars
+        string memory maxMachineName = "1234567890123456789012345678901234567890123456789012345678901234"; // 64 chars
+        string memory maxApiKey = "12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678"; // 128 chars
+
+        uint256 tokenId = omMachineIdentity.mint(addr1, maxMachineType, maxMachineName, maxApiKey);
+
+        // Verify the data was stored correctly
+        OMMachineIdentity.MachineData memory data = omMachineIdentity.getMachineData(tokenId);
+        assertEq(data.machineType, maxMachineType);
+        assertEq(data.machineName, maxMachineName);
+        assertEq(data.apiKeyId, maxApiKey);
+    }
+
+    /// @dev Test string length validation in batchMint - machine_type too long
+    function testBatchMintStringLengthValidationMachineTypeTooLong() public {
+        vm.prank(owner);
+
+        address[] memory recipients = new address[](1);
+        recipients[0] = addr1;
+
+        string[] memory machineTypes = new string[](1);
+        machineTypes[0] = "ThisIsAReallyLongMachineTypeStringThatExceedsTheMaximumAllowedLength"; // > 64 chars
+
+        string[] memory machineNames = new string[](1);
+        machineNames[0] = MACHINE_NAME_1;
+
+        string[] memory apiKeys = new string[](1);
+        apiKeys[0] = API_KEY_1;
+
+        vm.expectRevert(abi.encodeWithSelector(
+            OMMachineIdentity.StringTooLong.selector,
+            "machine_type",
+            64
+        ));
+        omMachineIdentity.batchMint(recipients, machineTypes, machineNames, apiKeys);
+    }
+
+    /// @dev Test string length validation in updateMachineData
+    function testUpdateMachineDataStringLengthValidation() public {
+        vm.startPrank(owner);
+
+        // First mint a valid token
+        uint256 tokenId = omMachineIdentity.mint(addr1, MACHINE_TYPE_1, MACHINE_NAME_1, API_KEY_1);
+
+        // Try to update with too long machine_type
+        string memory longMachineType = "ThisIsAReallyLongMachineTypeStringThatExceedsTheMaximumAllowedLength";
+
+        vm.expectRevert(abi.encodeWithSelector(
+            OMMachineIdentity.StringTooLong.selector,
+            "machine_type",
+            64
+        ));
+        omMachineIdentity.updateMachineData(tokenId, longMachineType, API_KEY_2);
+
+        // Try to update with too long api_key_id
+        string memory longApiKey = "api_key_ThisIsAReallyLongApiKeyStringThatExceedsTheMaximumAllowedLengthof128CharactersAndShouldCauseTheTransactionToRevertWithStringTooLongError";
+
+        vm.expectRevert(abi.encodeWithSelector(
+            OMMachineIdentity.StringTooLong.selector,
+            "api_key_id",
+            128
+        ));
+        omMachineIdentity.updateMachineData(tokenId, MACHINE_TYPE_2, longApiKey);
+
+        vm.stopPrank();
+    }
+
+    /// @dev Test that constants match expected values
+    function testStringLengthConstants() public view {
+        assertEq(omMachineIdentity.MAX_MACHINE_TYPE_LENGTH(), 64);
+        assertEq(omMachineIdentity.MAX_MACHINE_NAME_LENGTH(), 64);
+        assertEq(omMachineIdentity.MAX_API_KEY_ID_LENGTH(), 128);
+    }
 }
