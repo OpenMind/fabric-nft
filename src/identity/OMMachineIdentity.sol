@@ -172,7 +172,6 @@ contract OMMachineIdentity is ERC721Upgradeable, ERC721URIStorageUpgradeable, Ow
         require(to.length == machine_type.length && to.length == api_key_id.length && machine_name.length == api_key_id.length, "Input array lengths must match");
 
         for (uint256 i = 0; i < to.length; i++) {
-            // Validate string lengths to prevent DoS attacks
             _validateStringLengths(machine_type[i], machine_name[i], api_key_id[i]);
 
             uint256 tokenId = _nextTokenId;
