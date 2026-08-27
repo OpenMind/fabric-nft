@@ -4,15 +4,23 @@ const { baseSepolia, base } = require("viem/chains");
 const { privateKeyToAccount } = require("viem/accounts");
 const { createBundlerClient } = require("viem/account-abstraction");
 
-const BASE_RPC_URL =
-  "https://api.developer.coinbase.com/rpc/v1/base/bYkOpHtyq9c96MD41iF39u9KWcJbDzxs";
-const BASE_SEPOLIA_DEV_RPC_URL =
-  "https://api.developer.coinbase.com/rpc/v1/base-sepolia/bYkOpHtyq9c96MD41iF39u9KWcJbDzxs";
-
+const BASE_RPC_URL = process.env.BASE_RPC_URL;
+const BASE_SEPOLIA_RPC_URL = process.env.BASE_SEPOLIA_RPC_URL;
 const RPC_URL =
-  process.env.STAGE === "prod" ? BASE_RPC_URL : BASE_SEPOLIA_DEV_RPC_URL;
+  process.env.STAGE === "prod" ? BASE_RPC_URL : BASE_SEPOLIA_RPC_URL;
 
 const PRIVATE_KEY = process.env.PRIVATE_KEY;
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+);
+
+const getRequestOrigin = (event) => {
+  const origin = event?.headers?.origin ?? event?.headers?.Origin;
+  return typeof origin === "string" ? origin : undefined;
+};
 
 const BASE_SEPOLIA_OMI_NFT_CONTRACT_ADDRESS =
   "0x7c0EE697fE0889f173F4c81382463982a82264A9";
@@ -40,15 +48,26 @@ const MAX_MACHINE_TYPE_LENGTH = 64;
 const MAX_MACHINE_NAME_LENGTH = 64;
 const MAX_API_KEY_ID_LENGTH = 128;
 
-const createResponse = (statusCode, data, isError = false) => {
+const createResponse = (
+  statusCode,
+  data,
+  isError = false,
+  requestOrigin
+) => {
+  const headers = {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Methods": "OPTIONS,POST,GET",
+    Vary: "Origin",
+  };
+
+  if (requestOrigin && ALLOWED_ORIGINS.has(requestOrigin)) {
+    headers["Access-Control-Allow-Origin"] = requestOrigin;
+  }
+
   return {
     statusCode,
-    headers: {
-      "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Access-Control-Allow-Methods": "OPTIONS,POST,GET",
-    },
+    headers,
     body: JSON.stringify(isError ? { error: data } : data),
   };
 };
@@ -72,6 +91,13 @@ const mintNFT = async (
   machine_name = null,
   api_key_id = null
 ) => {
+  if (!RPC_URL) {
+    throw new Error("RPC endpoint environment variable is not configured");
+  }
+  if (!PRIVATE_KEY) {
+    throw new Error("PRIVATE_KEY environment variable is not configured");
+  }
+
   const client = createPublicClient({
     chain: CHAIN,
     transport: http(RPC_URL),
@@ -216,7 +242,8 @@ const mintNFT = async (
 };
 
 exports.handler = async (event, context) => {
-  console.log("Received event:", JSON.stringify(event, null, 2));
+  const requestOrigin = getRequestOrigin(event);
+  console.log("Received mint request");
   try {
     const body =
       typeof event.body === "string" ? JSON.parse(event.body) : event.body;
@@ -225,7 +252,8 @@ exports.handler = async (event, context) => {
       return createResponse(
         500,
         "MINT_TYPE environment variable is not set",
-        true
+        true,
+        requestOrigin
       );
     }
 
@@ -233,7 +261,8 @@ exports.handler = async (event, context) => {
       return createResponse(
         500,
         "Invalid MINT_TYPE. Must be 'OMI' or 'OMMI'",
-        true
+        true,
+        requestOrigin
       );
     }
 
@@ -246,7 +275,8 @@ exports.handler = async (event, context) => {
         return createResponse(
           400,
           "Missing required parameter: recipientAddress",
-          true
+          true,
+          requestOrigin
         );
       }
 
@@ -273,7 +303,8 @@ exports.handler = async (event, context) => {
         return createResponse(
           400,
           "Missing required parameters: recipientAddress, machineType, machineName, apiKeyId",
-          true
+          true,
+          requestOrigin
         );
       }
 
@@ -281,7 +312,7 @@ exports.handler = async (event, context) => {
         validateStringLengths(machineType, machineName, apiKeyId);
       } catch (error) {
         console.log(`String length validation failed: ${error.message}`);
-        return createResponse(400, error.message, true);
+        return createResponse(400, error.message, true, requestOrigin);
       }
 
       result = await mintNFT(
@@ -299,10 +330,15 @@ exports.handler = async (event, context) => {
     );
     console.log(`🔍 View NFT mint on basescan: ${result.basescanUrl}`);
 
-    return createResponse(200, {
-      message: "NFT minted successfully",
-      data: result,
-    });
+    return createResponse(
+      200,
+      {
+        message: "NFT minted successfully",
+        data: result,
+      },
+      false,
+      requestOrigin
+    );
   } catch (error) {
     console.error("Error minting NFT:", error);
 
@@ -312,7 +348,8 @@ exports.handler = async (event, context) => {
         error: "Failed to mint NFT",
         details: error.message,
       },
-      true
+      true,
+      requestOrigin
     );
   }
 };
