@@ -11,6 +11,9 @@ provider:
   environment:
     STAGE: ${self:provider.stage}
     PRIVATE_KEY: ${param:PRIVATE_KEY}
+    BASE_RPC_URL: ${param:BASE_RPC_URL}
+    BASE_SEPOLIA_RPC_URL: ${param:BASE_SEPOLIA_RPC_URL}
+    ALLOWED_ORIGINS: ${param:ALLOWED_ORIGINS, ''}
 
   iam:
     role:
